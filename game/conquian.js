@@ -73,6 +73,7 @@ class Mano {
     this.descartes = [];
     this.jugadas = [];
     this.proximaJugada = 1;
+    this.recibidas = {}; // id -> { cartaId, de }: la carta que te dieron en el cambio (solo la ves tú)
     this.cambios = {};
     this.repartidor = this.activos.has(repartidor) ? repartidor : this.ordenActivos()[0];
     this.fase = 'cambio'; // cambio -> voltear -> decidir -> (descartar) -> ... -> fin
@@ -137,7 +138,10 @@ class Mano {
     if (this.ordenActivos().every((j) => this.cambios[j])) {
       const dadas = {};
       for (const j of this.ordenActivos()) dadas[j] = this.sacarDeMano(j, this.cambios[j]);
-      for (const j of this.ordenActivos()) this.manos[this.siguiente(j)].push(dadas[j]);
+      for (const j of this.ordenActivos()) {
+        this.manos[this.siguiente(j)].push(dadas[j]);
+        this.recibidas[this.siguiente(j)] = { cartaId: dadas[j].id, de: j };
+      }
       this.cambios = {};
       this.registrar('Todos pasaron su carta. ¡A jugar!');
       this.pasarTurnoA(this.siguiente(this.repartidor));
@@ -407,6 +411,7 @@ class Mano {
       ganador: this.ganador,
       miMano: this.manos[id] || [],
       miCambio: this.cambios[id] || null,
+      miRecibida: this.recibidas[id] || null,
       jugadores: this.asientos.map((j) => ({
         id: j,
         cartas: (this.manos[j] || []).length,

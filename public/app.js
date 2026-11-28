@@ -58,6 +58,8 @@ if (!miLlave || !/^[A-Za-z0-9_-]{16,64}$/.test(miLlave)) {
 }
 
 let estado = null;
+let recibidaAvisada = null;    // para avisar una sola vez qué carta te dieron en el cambio
+let recibidaReciente = 0;
 let seleccion = [];             // 1 carta elegida para dar (cambio) o para tirar
 let bandeja = [];               // cartas de tu mano que pusiste en la bandeja
 let deMesa = [];                // RECORTE: cartas que tomaste de tus jugadas [{jugada, cartaId}]
@@ -221,6 +223,16 @@ socket.on('estado', (e) => {
     // Al cambiar de fase, lo que quedó en la bandeja regresa a tu mano
     if (!(m && m.turno === e.yo && antes?.turno === e.yo)) { bandeja = []; deMesa = []; }
     conArriba = Boolean(m && m.fase === 'decidir' && m.turno === e.yo);
+  }
+  // Te acaban de dar tu carta del cambio: se avisa quién te la dio y cuál es
+  if (m?.miRecibida && m.miRecibida.cartaId !== recibidaAvisada) {
+    recibidaAvisada = m.miRecibida.cartaId;
+    const c = m.miMano.find((x) => x.id === m.miRecibida.cartaId);
+    if (c) {
+      recibidaReciente = Date.now();
+      setTimeout(() => toast(`🎁 ${nombreProp(m.miRecibida.de)} te dio el ${nombreCarta(c)}`, 'ok'), 400);
+      setTimeout(() => { if (estado) renderMiMano(); }, 6100);
+    }
   }
   // ya diste tu carta del cambio: se limpia lo que tenías tocado
   if (antes && m && m.fase === 'cambio' && m.miCambio && m.miCambio !== antes.miCambio) seleccion = [];
@@ -577,9 +589,10 @@ function renderMiMano() {
     const sel = seleccion.includes(c.id) || (m.fase === 'cambio' && m.miCambio === c.id && !seleccion.length);
     const style = `transform: rotate(${angulo}deg) translateY(${sel ? '-22%' : '0'}); z-index:${i}`;
     const elegida = m.fase === 'cambio' && m.miCambio === c.id;
+    const recibida = m.miRecibida?.cartaId === c.id;
     const clases = [sel && 'sel', elegida && 'elegida', !sel && sugeridas.has(c.id) && 'sugerida', !sel && echables.has(c.id) && 'echable-mano',
-      arrastre?.activo && arrastre.id === c.id && 'en-mano', regresando.has(c.id) && 'regresa'].filter(Boolean).join(' ');
-    return cartaHTML(c, clases, `style="${style}" ${tocable ? '' : 'aria-disabled="true"'} ${elegida ? `data-para="Para ${esc(paraQuien)}"` : ''}`);
+      arrastre?.activo && arrastre.id === c.id && 'en-mano', recibida && 'recibida', recibida && Date.now() - recibidaReciente < 6000 && 'recien', regresando.has(c.id) && 'regresa'].filter(Boolean).join(' ');
+    return cartaHTML(c, clases, `style="${style}" ${tocable ? '' : 'aria-disabled="true"'} ${elegida ? `data-para="Para ${esc(paraQuien)}"` : ''} ${recibida ? `data-de="🎁 ${esc(nombreProp(m.miRecibida.de))}"` : ''}`);
   }).join('');
 
   const yo = jugador(estado.yo);
