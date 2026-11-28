@@ -587,12 +587,16 @@ function renderMiMano() {
   $('#abanico').innerHTML = mano.map((c, i) => {
     const angulo = (i - (n - 1) / 2) * paso;
     const sel = seleccion.includes(c.id) || (m.fase === 'cambio' && m.miCambio === c.id && !seleccion.length);
-    const style = `transform: rotate(${angulo}deg) translateY(${sel ? '-22%' : '0'}); z-index:${i}`;
+    const recibidaAqui = m.miRecibida?.cartaId === c.id;   // la del cambio va un poco salida para que se vea su etiqueta
+    const style = `transform: rotate(${angulo}deg) translateY(${sel ? '-22%' : recibidaAqui ? '-10%' : '0'}); z-index:${i}`;
     const elegida = m.fase === 'cambio' && m.miCambio === c.id;
     const recibida = m.miRecibida?.cartaId === c.id;
     const clases = [sel && 'sel', elegida && 'elegida', !sel && sugeridas.has(c.id) && 'sugerida', !sel && echables.has(c.id) && 'echable-mano',
       arrastre?.activo && arrastre.id === c.id && 'en-mano', recibida && 'recibida', recibida && Date.now() - recibidaReciente < 6000 && 'recien', regresando.has(c.id) && 'regresa'].filter(Boolean).join(' ');
-    return cartaHTML(c, clases, `style="${style}" ${tocable ? '' : 'aria-disabled="true"'} ${elegida ? `data-para="Para ${esc(paraQuien)}"` : ''} ${recibida ? `data-de="🎁 ${esc(nombreProp(m.miRecibida.de))}"` : ''}`);
+    return cartaHTML(c, clases, `style="${style}" ${tocable ? '' : 'aria-disabled="true"'} ${elegida ? `data-para="Para ${esc(paraQuien)}"` : ''} `) + (recibida
+      // etiqueta de la carta del cambio: va en una capa encima (la carta recorta lo que se sale)
+      ? `<div class="etiqueta-cambio" style="${style.replace(/z-index:\d+/, 'z-index:30')}"><span>🎁 Cambio de ${esc(nombreProp(m.miRecibida.de))}</span></div>`
+      : '');
   }).join('');
 
   const yo = jugador(estado.yo);

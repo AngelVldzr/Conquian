@@ -438,9 +438,17 @@ input, select { padding: 10px 12px; border-radius: 10px; border: 1px solid #6b5a
 .info-rival.centro .zona-jugadas { max-width: calc(var(--ew) * .76); }
 
 /* La carta que te dieron en el cambio: etiqueta "🎁 De quién" (toda la mano) y brillo los primeros segundos */
-#abanico .carta.recibida::before { content: attr(data-de); position: absolute; left: 3%; bottom: 26%; z-index: 3; max-width: 88%;
-  overflow: hidden; text-overflow: ellipsis; background: #1565c0; color: #fff; font-size: max(10px, 2.2cqw); font-weight: 700;
-  padding: 2px 6px; border-radius: 999px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.5); pointer-events: none; }
+#abanico .etiqueta-cambio { position: absolute; bottom: 0; left: calc(var(--mano-w) / -2); width: var(--mano-w); aspect-ratio: 2/3;
+  transform-origin: 50% 270%; pointer-events: none; }
+#abanico .etiqueta-cambio span { position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); background: #1565c0; color: #fff;
+  font-size: max(11px, calc(var(--mano-w) * .1)); line-height: 1.2; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0,0,0,.5); }
 #abanico .carta.recibida:not(.sel):not(.sugerida):not(.echable-mano) { box-shadow: 0 0 0 3px #4fa3ff, 0 6px 14px rgba(0,0,0,.5); }
 #abanico .carta.recibida.recien { animation: recibida 1s ease-in-out 6; }
 @keyframes recibida { 50% { box-shadow: 0 0 0 5px #4fa3ff, 0 0 26px #4fa3ff; } }
+
+/* Celular angosto: el letrero de los rivales más compacto para que no se encimen */
+@media (max-width: 420px) and (max-aspect-ratio: 1/1) {
+  .info-rival .placa { font-size: 11px; padding: 2px 7px; gap: 4px; }
+  .info-rival .placa .torre { display: none; }
+}
