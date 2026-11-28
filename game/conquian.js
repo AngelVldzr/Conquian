@@ -74,6 +74,7 @@ class Mano {
     this.jugadas = [];
     this.proximaJugada = 1;
     this.recibidas = {}; // id -> { cartaId, de }: la carta que te dieron en el cambio (solo la ves tú)
+    this.turnosDe = {};  // cuántos turnos propios lleva cada quien (para dejar de marcar la carta del cambio)
     this.cambios = {};
     this.repartidor = this.activos.has(repartidor) ? repartidor : this.ordenActivos()[0];
     this.fase = 'cambio'; // cambio -> voltear -> decidir -> (descartar) -> ... -> fin
@@ -127,6 +128,7 @@ class Mano {
     }
     this.fase = 'voltear';
     this.turno = id;
+    this.turnosDe[id] = (this.turnosDe[id] || 0) + 1;
   }
 
   // ---------- 1. Cambio inicial: 1 carta al jugador de la derecha ----------
@@ -401,6 +403,12 @@ class Mano {
     this.eventos.push({ tipo: 'empate' });
   }
 
+  // La carta del cambio se marca solo durante tus primeros 3 turnos (después ya sabes cuál es)
+  marcarRecibida(id) {
+    const t = this.turnosDe[id] || 0;
+    return Boolean(this.recibidas[id]) && (t < 3 || (t === 3 && this.turno === id));
+  }
+
   // Lo que ve cada jugador: su mano completa, de los demás solo cuántas tienen
   vistaPara(id) {
     return {
@@ -411,7 +419,7 @@ class Mano {
       ganador: this.ganador,
       miMano: this.manos[id] || [],
       miCambio: this.cambios[id] || null,
-      miRecibida: this.recibidas[id] || null,
+      miRecibida: this.marcarRecibida(id) ? this.recibidas[id] : null,
       jugadores: this.asientos.map((j) => ({
         id: j,
         cartas: (this.manos[j] || []).length,
