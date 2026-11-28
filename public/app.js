@@ -388,6 +388,7 @@ function render() {
   $('#btn-codigo').textContent = estado.sala.practica ? '🎯 Práctica' : `🔗 ${estado.sala.codigo}`;
   $('#btn-anular').classList.toggle('oculto', !(host && estado.mano && estado.mano.fase !== 'fin' && !estado.sala.final));
   $('#btn-finalizar').classList.toggle('oculto', !host || Boolean(estado.sala.final));
+  renderSacar(host);
   renderRivales();
   renderCentro();
   renderMiMano();
@@ -780,6 +781,43 @@ $('#btn-finalizar').onclick = () => {
     accion('finalizar');
   }
 };
+// ---------- El anfitrión puede sacar a alguien de la mesa ----------
+function renderSacar(host) {
+  const otros = estado.jugadores.filter((j) => j.id !== estado.yo);
+  const ver = host && !estado.sala.final && otros.length > 0;
+  $('#jugadores-host').classList.toggle('oculto', !ver);
+  if (!ver) return;
+  const lista = $('#lista-sacar');
+  lista.textContent = '';
+  for (const j of otros) {
+    const li = document.createElement('li');
+    const nom = document.createElement('span');
+    nom.textContent = `${j.bot ? '🤖 ' : ''}${j.nombre} · ${j.monedas}${j.conectado ? '' : ' · sin conexión'}`;
+    const b = document.createElement('button');
+    b.className = 'chip rojo';
+    b.type = 'button';
+    b.textContent = 'Sacar';
+    b.onclick = () => {
+      const enJuego = estado.mano && estado.mano.fase !== 'fin';
+      const aviso = `¿Sacar a ${j.nombre} de la mesa?\n\n`
+        + (enJuego ? '• La mano que va en juego se anula y el bote regresa a quien lo puso.\n' : '')
+        + '• Lo que lleva ganado o perdido se queda para las cuentas finales.\n• Ya no podrá volver a entrar a esta mesa.';
+      if (confirm(aviso)) accion('sacar', { jugador: j.id });
+    };
+    li.append(nom, b);
+    lista.appendChild(li);
+  }
+}
+socket.on('sacado', (d) => {
+  try { sessionStorage.setItem('conquian-aviso', (d && d.mensaje) || 'Saliste de la mesa'); } catch { /* sin almacenamiento */ }
+  sessionStorage.removeItem('conquian-sala');
+  location.href = location.pathname;
+});
+try {
+  const aviso = sessionStorage.getItem('conquian-aviso');
+  if (aviso) { sessionStorage.removeItem('conquian-aviso'); setTimeout(() => toast(aviso, 'ok'), 300); }
+} catch { /* sin almacenamiento */ }
+
 $('#btn-anular').onclick = () => { if (confirm('¿Anular esta mano? Contará como empate.')) accion('anular'); };
 
 $('#btn-codigo').onclick = async () => {
@@ -1403,12 +1441,15 @@ const chatAbierto = () => $('#chat').classList.contains('abierto') || window.mat
 function pintarMensaje(msg) {
   const li = document.createElement('div');
   const mio = msg.de === estado?.yo;
-  li.className = 'msg' + (mio ? ' yo' : '');
-  const quien = document.createElement('b');
-  quien.textContent = mio ? 'Tú' : msg.nombre;
+  li.className = 'msg' + (msg.sistema ? ' sis' : mio ? ' yo' : '');
   const texto = document.createElement('span');
   texto.textContent = msg.texto;
-  li.append(quien, texto);
+  if (msg.sistema) li.append(texto);
+  else {
+    const quien = document.createElement('b');
+    quien.textContent = mio ? 'Tú' : msg.nombre;
+    li.append(quien, texto);
+  }
   $('#chat-mensajes').appendChild(li);
 }
 function pintarChat() {
@@ -1433,6 +1474,7 @@ socket.on('chat', (msg) => {
   if (!msg || typeof msg.texto !== 'string') return;
   mensajesChat = [...mensajesChat, msg].slice(-50);
   pintarChat();
+  if (msg.sistema) { toast(msg.texto, 'ok'); return; }
   if (msg.de !== estado?.yo) {
     if (!chatAbierto()) { sinLeer++; actualizarSinLeer(); }
     // globito arriba de la cabeza de quien escribió (5 segundos)

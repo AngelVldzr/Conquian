@@ -222,7 +222,10 @@ function finalizar(sala) {
   sala.aportes = {};
   sala.bote = 0;
   sala.propuesta = null;
-  const { resumen, pagos } = hacerCuentas(sala.jugadores.map((j) => ({ id: j.id, nombre: j.nombre, inicial: j.inicial, final: j.monedas })));
+  const { resumen, pagos } = hacerCuentas([
+    ...sala.jugadores.map((j) => ({ id: j.id, nombre: j.nombre, inicial: j.inicial, final: j.monedas })),
+    ...(sala.retirados || []).filter((j) => !j.bot),   // los que el anfitrión sacó también entran a las cuentas
+  ]);
   sala.final = { resumen, pagos, valorCredito: sala.valorCredito, manos: sala.numMano, cuando: Date.now() };
   // las selfies ya no hacen falta: se borran de la memoria del servidor
   for (const j of sala.jugadores) j.foto = null;
@@ -233,6 +236,51 @@ function finalizar(sala) {
     duracion_min: Math.round((Date.now() - sala.creada) / 60000),
   });
   programarBorrado(sala, 30 * 60 * 1000);
+}
+
+// Regresa el bote (de empates o de la mano en juego) a quien lo puso
+function regresarBote(sala) {
+  for (const [id, monto] of Object.entries(sala.aportes)) {
+    const j = jugadorDe(sala, id);
+    if (j) j.monedas += monto;
+  }
+  sala.aportes = {};
+  sala.bote = 0;
+}
+
+// Mensaje de la mesa en el chat (no lo escribe nadie)
+function avisoChat(sala, texto) {
+  const msg = { id: crypto.randomBytes(6).toString('base64url'), de: null, nombre: 'Mesa', texto, t: Date.now(), sistema: true };
+  sala.chat = [...(sala.chat || []), msg].slice(-MAX_HISTORIAL_CHAT);
+  io.to(sala.codigo).emit('chat', msg);
+}
+
+// El anfitrión saca a alguien de la mesa: si hay mano en juego se anula y el bote regresa a quien lo puso.
+// Sus créditos (lo que ganó o perdió) se guardan para las cuentas finales y ya no puede volver a entrar.
+function sacarJugador(sala, id) {
+  const j = jugadorDe(sala, id);
+  if (!j) falla('Ese jugador ya no está en la mesa');
+  if (id === sala.hostId) falla('No te puedes sacar a ti; usa "Cerrar mesa"');
+  const enJuego = sala.mano && sala.mano.fase !== 'fin';
+  if (enJuego) manoAbandonada(sala, 'jugador_sacado');
+  regresarBote(sala);
+  sala.mano = null;
+  sala.resultado = null;
+  sala.propuesta = null;
+  sala.jugadores = sala.jugadores.filter((x) => x !== j);
+  sala.retirados = [...(sala.retirados || []), { id: j.id, nombre: j.nombre, inicial: j.inicial, final: j.monedas, bot: Boolean(j.bot) }];
+  if (!j.bot) (sala.vetados ||= new Set()).add(j.llave);
+  if (j.visitante) metricas.capturar(j.visitante, 'jugador_sacado', { manos: sala.numMano, en_mesa: sala.jugadores.length });
+  // se le avisa y se le saca del cuarto (ya no recibe nada de esta mesa)
+  const s = j.socketId && io.sockets.sockets.get(j.socketId);
+  if (s) {
+    s.emit('sacado', { mensaje: 'El anfitrión te sacó de la mesa. Gracias por jugar 👋' });
+    s.leave(sala.codigo);
+    s.data.sala = null;
+    s.data.id = null;
+  }
+  emitirFotos(sala);
+  avisoChat(sala, `🚪 ${j.nombre} salió de la mesa${enJuego ? '. La mano se anuló y el bote regresó a quien lo puso' : ''}.`);
 }
 
 // ---------- Métricas (anónimas: solo el id de visitante, nunca nombres) ----------
@@ -531,6 +579,7 @@ io.on('connection', (socket) => {
         falla('No existe una mesa con ese código');
       }
       if (sala.practica && !jugadorPorLlave(sala, datos.llave)) falla('Esa es una mesa de práctica de otra persona');
+      if (sala.vetados?.has(datos.llave)) falla('El anfitrión te sacó de esta mesa');
       const antes = sala.jugadores.length;
       sentar(socket, sala, datos);
       moverBots(sala);
@@ -565,6 +614,13 @@ io.on('connection', (socket) => {
           if (m && m.fase !== 'fin') falla('La mano sigue en juego');
           repartir(sala);
           break;
+        case 'sacar':
+          if (!esHost) falla('Solo el anfitrión puede sacar jugadores');
+          if (typeof datos.jugador !== 'string') falla('Jugador no válido');
+          sacarJugador(sala, datos.jugador);
+          emitirEstado(sala);
+          moverBots(sala);
+          return;
         case 'anular':
           if (!esHost) falla('Solo el anfitrión puede anular');
           if (!m || m.fase === 'fin') falla('No hay mano en juego');

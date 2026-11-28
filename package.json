@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node test/simular.js && node test/apuesta.js && node test/bots.js && node test/metricas.js"
+    "test": "node test/simular.js && node test/apuesta.js && node test/bots.js && node test/metricas.js && node test/sacar.js"
   },
   "engines": {
     "node": ">=18"

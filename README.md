@@ -62,6 +62,10 @@ Juego de Conquián en línea con baraja española (40 cartas), vista en primera 
 ## Créditos y cuentas al final
 
 - Al entrar, **cada quien escribe con cuánto entra** (1 crédito = $1; hay atajos de $50 a $1000).
+- **Sacar a alguien de la mesa:** en el menú ☰, el anfitrión ve la lista **👥 Jugadores** con un botón **Sacar** para cada uno (también sirve con los bots de práctica).
+  - Si hay una mano en juego, se anula y el bote regresa a quien lo puso; los demás siguen en la misma mesa con **Repartir**.
+  - Lo que el que salió llevaba ganado o perdido se guarda y aparece en las cuentas al cerrar la mesa.
+  - Ya no puede volver a entrar a esa mesa. Al resto les sale el aviso en el chat.
 - En el menú ☰, el anfitrión tiene **🏁 Cerrar mesa y hacer cuentas**:
   - Si hay una mano en juego, se anula y el bote de los empates se regresa a quien lo puso.
   - Sale una tabla con cuánto ganó o perdió cada quien, y **quién le paga a quién** con el mínimo de pagos (ej. "Pedro le paga a Juan 40 créditos = $40").

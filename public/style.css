@@ -452,3 +452,10 @@ input, select { padding: 10px 12px; border-radius: 10px; border: 1px solid #6b5a
   .info-rival .placa { font-size: 11px; padding: 2px 7px; gap: 4px; }
   .info-rival .placa .torre { display: none; }
 }
+
+/* Menú: el anfitrión puede sacar jugadores */
+#jugadores-host { display: flex; flex-direction: column; gap: 6px; }
+#jugadores-host.oculto { display: none; }
+#lista-sacar { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+#lista-sacar li { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; }
+#lista-sacar .chip.rojo { background: #8e1f1f; border-color: #ff8a80; color: #fff; padding: 3px 12px; }
