@@ -50,7 +50,7 @@ Juego de Conquián en línea con baraja española (40 cartas), vista en primera 
   - Presiona **Bajar jugada**. Si no es tercia ni corrida, las cartas regresan a tu mano.
 - **Acomodar:** arrastra una carta directo sobre una jugada de la mesa (tuya o de otro). Si no entra, regresa volando.
 - **Tirar:** toca la carta y **Tirar**, o arrástrala a los descartes.
-- **Carta del cambio:** cuando termina el cambio inicial sale un aviso "🎁 Ana te dio el 7 de copas", y esa carta queda marcada con borde azul y la etiqueta "🎁 Cambio de Ana" durante tus primeros 2 turnos (al principio brilla unos segundos). Solo tú la ves.
+- **Carta del cambio:** cuando termina el cambio inicial sale un aviso "🎁 Ana te dio el 7 de copas", y esa carta queda marcada con borde azul y la etiqueta "🎁 Cambio de Ana" hasta que termina tu primer turno (al principio brilla unos segundos). Solo tú la ves.
 - **Aviso de turno:** un letrero que late te dice cuándo te toca voltear, decidir o pagar, y al pagar sale "✅ Ya pagaste". En el cambio inicial sale "✅ Ya elegiste" y la carta dice para quién es.
 - **Marcador:** cuántas cartas llevas en la mesa de las 9 (y las de cada rival).
 - **Jugadas de cada quien:** las de cada rival salen en un cuadro arriba de su nombre; las tuyas, en la mesa entre el mazo y los descartes ("Tus jugadas").

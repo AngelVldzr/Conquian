@@ -406,9 +406,9 @@ class Mano {
     this.eventos.push({ tipo: 'empate' });
   }
 
-  // La carta del cambio se marca solo durante tus primeros 2 turnos (después ya sabes cuál es)
+  // La carta del cambio se marca solo hasta que termina tu PRIMER turno (después ya sabes cuál es)
   marcarRecibida(id) {
-    return Boolean(this.recibidas[id]) && (this.turnosDe[id] || 0) < 2;
+    return Boolean(this.recibidas[id]) && (this.turnosDe[id] || 0) < 1;
   }
 
   // Lo que ve cada jugador: su mano completa, de los demás solo cuántas tienen
