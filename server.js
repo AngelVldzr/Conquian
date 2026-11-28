@@ -20,6 +20,7 @@ const { Server } = require('socket.io');
 const { Mano } = require('./game/conquian');
 const { hacerCuentas } = require('./game/cuentas');
 const metricas = require('./game/metricas');
+const { jugarBot, jugadaSegura, NOMBRES_BOT } = require('./game/bot');
 
 const PUERTO = process.env.PORT || 3000;
 const PRODUCCION = process.env.NODE_ENV === 'production';
@@ -246,6 +247,7 @@ function datosMano(sala) {
     jugadores: sala.mano?.activos.length || 0,
     en_mesa: sala.jugadores.length,
     mano_num: sala.numMano,
+    modo: sala.practica ? 'practica' : 'amigos',
     escenario: sala.escenario,
     apuesta: sala.apuesta,
     duracion_seg: sala.inicioMano ? Math.round((Date.now() - sala.inicioMano) / 1000) : null,
@@ -268,6 +270,7 @@ function procesarEventos(sala) {
       sala.bote = 0;
       sala.aportes = {};
       sala.resultado = { tipo: 'gana', id: e.id, monto };
+      if (sala.practica) chatBot(sala, j?.bot ? '😎 ¡Gané! ¿Otra?' : '👏 Bien jugado');
     }
     if (e.tipo === 'empate') { sala.resultado = { tipo: 'empate', bote: sala.bote }; sala.propuesta = null; }
     if (e.tipo === 'gana') sala.propuesta = null;
@@ -331,6 +334,48 @@ function repartir(sala) {
   metricaJugadores(sala, activos, 'partida_iniciada', datosMano(sala));
 }
 
+// ---------- Modo práctica: los bots juegan solos, con pausas para que se vea ----------
+const PAUSA_BOT = { cambio: 700, voltear: 900, decidir: 1400, descartar: 1100 };
+function moverBots(sala) {
+  if (!sala.practica || sala.final || sala.relojBot || !salas.has(sala.codigo)) return;
+  const m = sala.mano;
+  const votosPendientes = sala.propuesta ? sala.propuesta.votantes.filter((v) => jugadorDe(sala, v)?.bot && sala.propuesta.votos[v] === undefined) : [];
+  let quienes = [];
+  if (m && m.fase === 'cambio') quienes = m.ordenActivos().filter((id) => jugadorDe(sala, id)?.bot && !m.cambios[id]);
+  else if (m && m.fase !== 'fin' && jugadorDe(sala, m.turno)?.bot) quienes = [m.turno];
+  if (!quienes.length && !votosPendientes.length) return;
+  const pausa = (PAUSA_BOT[m?.fase] || 900) + crypto.randomInt(400);
+  sala.relojBot = setTimeout(() => {
+    sala.relojBot = null;
+    if (sala.final || !salas.has(sala.codigo)) return;
+    for (const v of votosPendientes) if (sala.propuesta) votar(sala, v, crypto.randomInt(10) < 7);
+    if (sala.mano === m && m.fase !== 'fin') {
+      for (const id of quienes) {
+        try { jugarBot(m, id); } catch (err) {
+          console.error('El bot se equivocó, juega lo seguro:', err.message);
+          try { jugadaSegura(m, id); } catch (e2) { console.error('Bot sin salida:', e2.message); }
+        }
+      }
+      procesarEventos(sala);
+    }
+    emitirEstado(sala);
+    moverBots(sala);
+  }, pausa);
+}
+
+// Un bot dice algo en el chat (para que la práctica se sienta viva)
+function chatBot(sala, texto) {
+  const bots = sala.jugadores.filter((j) => j.bot);
+  if (!bots.length) return;
+  const b = bots[crypto.randomInt(bots.length)];
+  setTimeout(() => {
+    if (!salas.has(sala.codigo)) return;
+    const msg = { id: crypto.randomBytes(6).toString('base64url'), de: b.id, nombre: b.nombre, texto, t: Date.now() };
+    sala.chat = [...(sala.chat || []), msg].slice(-MAX_HISTORIAL_CHAT);
+    io.to(sala.codigo).emit('chat', msg);
+  }, 900);
+}
+
 // Lo que ve cada jugador: SOLO ids públicos y SOLO sus propias cartas
 function vista(sala, id) {
   return {
@@ -345,10 +390,11 @@ function vista(sala, id) {
       bote: sala.bote,
       numMano: sala.numMano,
       reglas: sala.reglas,
+      practica: Boolean(sala.practica),
       propuesta: sala.propuesta && { texto: sala.propuesta.texto, monto: sala.propuesta.monto, votos: sala.propuesta.votos, votantes: sala.propuesta.votantes },
       aviso: sala.aviso,
     },
-    jugadores: sala.jugadores.map(({ id, nombre, monedas, inicial, conectado }) => ({ id, nombre, monedas, inicial, conectado })),
+    jugadores: sala.jugadores.map(({ id, nombre, monedas, inicial, conectado, bot }) => ({ id, nombre, monedas, inicial, conectado, bot: Boolean(bot) })),
     mano: sala.mano ? sala.mano.vistaPara(id) : null,
     resultado: sala.resultado,
   };
@@ -456,8 +502,18 @@ io.on('connection', (socket) => {
       };
       const j = sentar(socket, sala, datos);
       sala.hostId = j.id;
+      // Modo práctica: 1 a 3 rivales de la computadora, con los mismos créditos que tú
+      if (datos.practica === true) {
+        sala.practica = true;
+        const rivales = Math.min(3, Math.max(1, Math.round(Number(datos.rivales)) || 1));
+        const nombres = [...NOMBRES_BOT].sort(() => crypto.randomInt(3) - 1);
+        for (let i = 0; i < rivales; i++) {
+          sala.jugadores.push({ id: idPublico(), llave: crypto.randomBytes(24).toString('base64url'), nombre: nombres[i], bot: true,
+            monedas: j.inicial, inicial: j.inicial, socketId: null, conectado: true, foto: null });
+        }
+      }
       salas.set(sala.codigo, sala);
-      metricas.capturar(socket.data.visitante, 'sala_creada', { apuesta, regla_subir: sala.reglas.subirConFiguras, creditos: j.inicial });
+      metricas.capturar(socket.data.visitante, 'sala_creada', { apuesta, regla_subir: sala.reglas.subirConFiguras, creditos: j.inicial, modo: sala.practica ? 'practica' : 'amigos', rivales: sala.jugadores.length - 1 });
       programarBorrado(sala, 12 * 60 * 60 * 1000);   // ninguna mesa vive más de 12 horas
       emitirEstado(sala);
       return { codigo: sala.codigo };
@@ -474,8 +530,10 @@ io.on('connection', (socket) => {
         if (!limiteIntentosCodigo(ip)) falla('Demasiados intentos; espera un momento');
         falla('No existe una mesa con ese código');
       }
+      if (sala.practica && !jugadorPorLlave(sala, datos.llave)) falla('Esa es una mesa de práctica de otra persona');
       const antes = sala.jugadores.length;
       sentar(socket, sala, datos);
+      moverBots(sala);
       if (sala.jugadores.length > antes) {
         metricas.capturar(socket.data.visitante, 'se_unio_a_mesa', { en_mesa: sala.jugadores.length, por_link: datos.porLink === true });
       }
@@ -543,6 +601,7 @@ io.on('connection', (socket) => {
       }
       if (sala.mano) procesarEventos(sala);
       emitirEstado(sala);
+      moverBots(sala);
     })
   );
 
@@ -597,10 +656,12 @@ io.on('connection', (socket) => {
       j.conectado = false;
       j.socketId = null;
       // Antes de repartir, quien se va libera su lugar (y su selfie se borra)
-      if (!sala.mano && !sala.final) sala.jugadores = sala.jugadores.filter((x) => x !== j);
-      if (sala.hostId === j.id && sala.jugadores.length && !sala.mano) sala.hostId = sala.jugadores[0].id;
+      // (en práctica no: si recargas la página vuelves a tu mesa con tus bots)
+      if (!sala.mano && !sala.final && !sala.practica) sala.jugadores = sala.jugadores.filter((x) => x !== j);
+      const personas = sala.jugadores.filter((x) => !x.bot);
+      if (sala.hostId === j.id && personas.length && !sala.mano && !sala.practica) sala.hostId = personas[0].id;
     }
-    if (sala.jugadores.every((x) => !x.conectado)) programarBorrado(sala, 30 * 60 * 1000);
+    if (sala.jugadores.filter((x) => !x.bot).every((x) => !x.conectado)) programarBorrado(sala, 30 * 60 * 1000);
     emitirEstado(sala);
     emitirFotos(sala);
   });

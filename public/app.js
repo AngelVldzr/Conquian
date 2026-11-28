@@ -155,6 +155,11 @@ $('#btn-crear').onclick = () => {
   if (nombre) socket.emit('crearSala', { nombre, apuesta: Number($('#apuesta').value), subirConFiguras: $('#regla-figuras').checked,
     creditos: leerCreditos(), llave: miLlave, foto: miFoto }, entrar);
 };
+$('#btn-practicar').onclick = () => {
+  const nombre = leerNombre();
+  if (nombre) socket.emit('crearSala', { nombre, practica: true, rivales: Number($('#rivales').value), apuesta: Number($('#apuesta').value),
+    subirConFiguras: $('#regla-figuras').checked, creditos: leerCreditos(), llave: miLlave, foto: miFoto }, entrar);
+};
 $('#btn-unirse').onclick = () => {
   const nombre = leerNombre();
   const codigo = $('#codigo').value.trim().toUpperCase();
@@ -368,7 +373,7 @@ function render() {
   pintarEscenario();
   if ($('#sel-escenario').value !== estado.sala.escenario) $('#sel-escenario').value = estado.sala.escenario;
   const host = estado.sala.hostId === estado.yo;
-  $('#btn-codigo').textContent = `🔗 ${estado.sala.codigo}`;
+  $('#btn-codigo').textContent = estado.sala.practica ? '🎯 Práctica' : `🔗 ${estado.sala.codigo}`;
   $('#btn-anular').classList.toggle('oculto', !(host && estado.mano && estado.mano.fase !== 'fin' && !estado.sala.final));
   $('#btn-finalizar').classList.toggle('oculto', !host || Boolean(estado.sala.final));
   renderRivales();
@@ -452,7 +457,7 @@ function renderRivales() {
       <div class="info-rival ${lugar}" style="left:${centroX}%;top:${s.atras ? pctY(e, caja[1]) + '%' : 'calc(var(--y-mesa) - 1%)'}">
         ${susJugadas.length ? `<div class="zona-jugadas">${susJugadas.map(jugadaHTML).join('')}</div>` : ''}
         <div class="placa">
-          <span class="nom">${esc(j.nombre)}</span><span class="mon">${monedasHTML(j.monedas, 3)}${j.monedas}</span><span>🂠 ${info ? info.cartas : 0}</span>${info?.activo ? marcadorHTML(id, true) : ''}
+          <span class="nom">${j.bot ? '🤖 ' : ''}${esc(j.nombre)}</span><span class="mon">${monedasHTML(j.monedas, 3)}${j.monedas}</span><span>🂠 ${info ? info.cartas : 0}</span>${info?.activo ? marcadorHTML(id, true) : ''}
           ${badge ? `<span class="badge">${badge}</span>` : ''}${!j.conectado ? '<span class="badge rojo">Sin conexión</span>' : ''}
         </div>
       </div>
@@ -464,6 +469,13 @@ function renderRivales() {
   $('#asientos').innerHTML = vacio + html.join('');
   // el texto de los globitos se pone como texto (nunca como HTML)
   document.querySelectorAll('#asientos .asiento').forEach((a) => {
+    // el letrero y las jugadas del rival tampoco se salen por los lados
+    const info = a.querySelector('.info-rival');
+    if (info) {
+      const izq = info.offsetLeft - info.offsetWidth / 2, der = izq + info.offsetWidth;
+      const mover = Math.max(0, 4 - izq) - Math.max(0, der - (a.offsetWidth - 4));
+      if (mover) info.style.marginLeft = mover + 'px';
+    }
     const b = a.querySelector('.burbuja');
     if (!b) return;
     b.textContent = globos[a.dataset.id]?.texto || '';
@@ -554,7 +566,7 @@ function renderMiMano() {
   const m = estado.mano;
   const mano = manoOrdenada().filter((c) => !bandeja.includes(c.id));
   const n = mano.length;
-  const paso = Math.min(9, 64 / Math.max(n - 1, 1)); // ángulo entre cartas
+  const paso = Math.min(7.5, 54 / Math.max(n - 1, 1)); // ángulo entre cartas (con el giro más abajo, quedan más separadas)
   const tocable = Boolean(m && (m.fase === 'cambio' ? infoMano(estado.yo)?.activo : puedoArmar()));
   $('#mi-zona').classList.toggle('sin-cartas', n === 0);
   const sugeridas = cartasSugeridas(manoOrdenada());
@@ -619,6 +631,7 @@ function renderAcciones() {
 
   if (!m) {
     if (estado.jugadores.length < 2) txt = 'Esperando a tus amigos… comparte el código de la mesa';
+    else if (host && estado.sala.practica) { txt = `Mesa de práctica contra ${estado.jugadores.length - 1} rival${estado.jugadores.length > 2 ? 'es' : ''} de la computadora 🤖`; btns = boton('Repartir 🃏', 'repartir', true, 'oro'); }
     else if (host) { txt = `¡Ya son ${estado.jugadores.length}! Reparte cuando estén listos`; btns = boton('Repartir 🃏', 'repartir', true, 'oro'); }
     else txt = 'Esperando a que el anfitrión reparta';
   } else if (m.fase === 'fin') {
@@ -753,6 +766,7 @@ $('#btn-finalizar').onclick = () => {
 $('#btn-anular').onclick = () => { if (confirm('¿Anular esta mano? Contará como empate.')) accion('anular'); };
 
 $('#btn-codigo').onclick = async () => {
+  if (estado.sala.practica) return toast('Es una mesa de práctica: juegas tú contra la computadora');
   const link = `${location.origin}/?sala=${estado.sala.codigo}`;
   const texto = `¡Vente a jugar Conquián! Mesa ${estado.sala.codigo}: ${link}`;
   try {

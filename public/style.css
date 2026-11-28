@@ -415,3 +415,24 @@ input, select { padding: 10px 12px; border-radius: 10px; border: 1px solid #6b5a
   #chat { left: auto; right: 16px; bottom: 150px; top: auto; width: min(340px, calc((100vw - var(--ew)) / 2 - 32px)); height: min(380px, calc(100dvh - 400px));
     min-height: 220px; border-radius: 14px; transform: none; transition: none; }
 }
+
+/* =============================================================
+   Modo práctica (lobby)
+   ============================================================= */
+.bloque.practica { margin-top: 14px; border: 1px solid rgba(233,184,36,.45); }
+.sub-practica { margin: 4px 0 8px; font-size: 13px; opacity: .85; }
+.fila-practica { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.fila-practica label { flex: 1; min-width: 120px; }
+.fila-practica .btn { flex: 1; min-width: 140px; }
+
+/* =============================================================
+   Tu mano: cartas más grandes y más separadas (se ve número y palo)
+   ============================================================= */
+:root { --mano-w: calc(var(--ew) * .205); }
+#abanico .carta { width: var(--mano-w); left: calc(var(--mano-w) / -2); transform-origin: 50% 270%; }
+#abanico { bottom: calc(var(--carta-w) * .5); }
+/* el letrero del rival mide lo que necesite (se acomoda adentro de la foto con JS);
+   sus jugadas sí se limitan a media foto para no tapar todo */
+.info-rival { max-width: calc(100% - 8px); }
+.info-rival .zona-jugadas { max-width: calc(var(--ew) * .5); }
+.info-rival.centro .zona-jugadas { max-width: calc(var(--ew) * .76); }

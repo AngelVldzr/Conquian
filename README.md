@@ -25,6 +25,13 @@ Juego de Conquián en línea con baraja española (40 cartas), vista en primera 
 - **4º jugador:** espera sin cartas. Cuando se juntan 8 descartes, esas son su mano y entra a jugar normal. Cada mano rota quién espera.
 - Las cartas con borde naranja en una jugada son las que acomodó otro jugador.
 
+## Modo práctica (un jugador)
+
+- En la pantalla de inicio, **🎯 Practicar solo**: eliges 1, 2 o 3 rivales de la computadora (🤖 Don Chuy, El Profe, La Güera…).
+- Los bots juegan con las mismas reglas: pasan carta, bajan, acomodan, echan y pagan. Hacen una pausa en cada jugada para que veas qué hicieron.
+- Usa la apuesta, los créditos y la regla callejera que elijas. Nadie más puede entrar a tu mesa de práctica (si recargas, vuelves a ella).
+- En las métricas sale como `modo: practica`, para separarlo de las partidas con amigos.
+
 ## Detalles de la vista
 
 - **Escenas de foto real:** el sitio de taxis, el mercado y la cantina son fotos. La mesa es la de la foto (huacales, mesa de plástico o paño verde), ya sin las cartas que traía.
@@ -32,7 +39,7 @@ Juego de Conquián en línea con baraja española (40 cartas), vista en primera 
 - **Baraja clásica:** las 40 cartas salen de la foto "Spanish deck Fournier" (Wikimedia Commons), enderezadas, sin las marcas del fabricante y con el número grande en las esquinas (`public/baraja/`). Para regenerarlas: `python herramientas/preparar_baraja.py foto.jpg`.
 - **Monedas de $10** (anillo dorado, centro plateado) apiladas en el bote; se dibujan con `herramientas/hacer_moneda.py`.
 - **Movimiento:** al repartir vuelan las cartas a cada jugador; todos ponen su apuesta y las monedas caen al montón del bote; las cartas vuelan del mazo, de la mano de los rivales y de la tuya a la mesa; el que gana recoge las monedas.
-- **Tu mano real:** tus cartas salen de tu mano; el pulgar va enfrente de las cartas y los dedos detrás (`public/manos/`). Puedes arrastrar cartas para reacomodarlas.
+- **Tu mano real:** tus cartas son más grandes y van abiertas en abanico para que se vea bien el número y el palo; salen de tu mano; el pulgar va enfrente de las cartas y los dedos detrás (`public/manos/`). Puedes arrastrar cartas para reacomodarlas.
 - **Celular y PC:** en celular la foto ocupa todo el ancho. En PC la foto va al centro, con los lados desenfocados y los botones a los costados.
 
 ## Cómo se juega en la pantalla
@@ -159,6 +166,7 @@ public/manos/                 → tu mano y tu pulgar (fotos recortadas)
 herramientas/preparar_escena.py → convierte una foto en escenario
 test/simular.js               → pruebas con bots
 game/metricas.js              → métricas anónimas para PostHog
+game/bot.js                   → rivales de la computadora (modo práctica)
 ```
 
 ## Seguridad
