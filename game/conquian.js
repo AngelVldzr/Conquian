@@ -74,7 +74,8 @@ class Mano {
     this.jugadas = [];
     this.proximaJugada = 1;
     this.recibidas = {}; // id -> { cartaId, de }: la carta que te dieron en el cambio (solo la ves tú)
-    this.turnosDe = {};  // cuántos turnos propios lleva cada quien (para dejar de marcar la carta del cambio)
+    this.turnosDe = {};  // cuántos turnos propios ha TERMINADO cada quien (para dejar de marcar la carta del cambio)
+    this.turnoDe = null; // de quién es la vuelta actual (el que volteó del mazo)
     this.cambios = {};
     this.repartidor = this.activos.has(repartidor) ? repartidor : this.ordenActivos()[0];
     this.fase = 'cambio'; // cambio -> voltear -> decidir -> (descartar) -> ... -> fin
@@ -128,7 +129,9 @@ class Mano {
     }
     this.fase = 'voltear';
     this.turno = id;
-    this.turnosDe[id] = (this.turnosDe[id] || 0) + 1;
+    // termina el turno del anterior y empieza el de este
+    if (this.turnoDe) this.turnosDe[this.turnoDe] = (this.turnosDe[this.turnoDe] || 0) + 1;
+    this.turnoDe = id;
   }
 
   // ---------- 1. Cambio inicial: 1 carta al jugador de la derecha ----------
@@ -403,10 +406,9 @@ class Mano {
     this.eventos.push({ tipo: 'empate' });
   }
 
-  // La carta del cambio se marca solo durante tus primeros 3 turnos (después ya sabes cuál es)
+  // La carta del cambio se marca solo durante tus primeros 2 turnos (después ya sabes cuál es)
   marcarRecibida(id) {
-    const t = this.turnosDe[id] || 0;
-    return Boolean(this.recibidas[id]) && (t < 3 || (t === 3 && this.turno === id));
+    return Boolean(this.recibidas[id]) && (this.turnosDe[id] || 0) < 2;
   }
 
   // Lo que ve cada jugador: su mano completa, de los demás solo cuántas tienen
