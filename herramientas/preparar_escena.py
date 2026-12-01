@@ -46,6 +46,37 @@ for i, t in enumerate(tam, 1):
         jugadores_ids.append((xs.mean(), i))
 jugadores_ids = [i for _, i in sorted(jugadores_ids)][:2]
 print('jugadores encontrados:', len(jugadores_ids))
+mascaras_jug = [lab == i for i in jugadores_ids]
+caras_haar = [None, None]
+
+# Si los dos jugadores se tocan (hombro con hombro) o se pegan con gente del fondo, se separan
+# usando sus caras: cada quien se queda con su lado y, arriba de los hombros, solo con su cabeza.
+_modelo = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'modelos', 'haarcascade_frontalface_default.xml')
+_haar = cv2.CascadeClassifier(_modelo if os.path.exists(_modelo) else cv2.data.haarcascades + 'haarcascade_frontalface_default.xml')
+_gris = cv2.cvtColor(np.array(img), cv2.COLOR_RGB2GRAY)
+_caras = [c for c in _haar.detectMultiScale(_gris, 1.06, 6, minSize=(50, 50)) if c[1] + c[3] < y_mesa - 40]
+_caras = sorted(sorted(_caras, key=lambda c: -c[2])[:2], key=lambda c: c[0])
+if os.environ.get('SEPARAR') and caras_manual:
+    _caras = [tuple(c) for c in caras_manual]
+if os.environ.get('SEPARAR') and len(_caras) == 2:
+    (ax, ay, aw, ah), (bx, by, bw, bh) = _caras
+    corte = int(((ax + aw / 2) + (bx + bw / 2)) / 2)
+    juntos = np.zeros((H, W), bool)
+    for c in _caras:   # las siluetas que tocan cada cara
+        cx, cy = int(c[0] + c[2] / 2), int(c[1] + c[3] / 2)
+        if lab[cy, cx]:
+            juntos |= lab == lab[cy, cx]
+    mascaras_jug = []
+    for k, (fx, fy, fw, fh) in enumerate(_caras):
+        lado = (xx < corte) if k == 0 else (xx >= corte)
+        cabeza = (xx >= fx - fw * 0.38) & (xx <= fx + fw * 1.38)
+        m = juntos & lado & (yy >= fy - fh * float(os.environ.get('ARRIBA', '0.45'))) & ((yy >= fy + fh * 1.25) | cabeza)
+        lm, nm = nd.label(m)
+        if nm > 1:
+            m = lm == (np.argmax(nd.sum(m, lm, range(1, nm + 1))) + 1)
+        mascaras_jug.append(m)
+        caras_haar[k] = [int(fx), int(fy), int(fw), int(fh)] if caras_manual else [int(fx - fw * 0.06), int(fy - fh * 0.12), int(fw * 1.12), int(fh * 1.2)]
+    print('separados con las caras, corte en x =', corte)
 
 def buscar_cara(m):
     """La cabeza es lo más alto de la silueta; termina donde los hombros la ensanchan."""
@@ -67,8 +98,7 @@ dorso = (b > r + 4) & (b > 70)                 # reverso azulado de las cartas
 orilla = (v > 175) & (sat < 45)                # orilla blanca de las cartas
 jugadores = []
 todos = np.zeros((H, W), bool)
-for k, i in enumerate(jugadores_ids):
-    m = lab == i
+for k, m in enumerate(mascaras_jug):
     ys, xs = np.where(m)
     # las cartas que sostiene: entre sus manos, arriba de la mesa
     zona = (yy > y_mesa - 170) & (yy < y_mesa + 10) & (xx > xs.min()) & (xx < xs.max())
@@ -86,14 +116,14 @@ for k, i in enumerate(jugadores_ids):
         cv2.fillPoly(casco, [cv2.convexHull(pts)], 1)
         cartas = casco.astype(bool)
     figura = nd.binary_fill_holes(nd.binary_closing(m | cartas, iterations=2))
-    figura &= yy <= y_mesa + 90                     # de la mesa para abajo ya no es el jugador
+    figura &= yy <= y_mesa + int(os.environ.get('FIGURA_MAX', '90'))   # de la mesa para abajo ya no es el jugador
     todos |= figura
     ys, xs = np.where(figura)
     caja = [int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1]
     a = np.clip(np.maximum(alfa * m, cartas.astype(float)), 0, 1)
     a = np.array(Image.fromarray((a * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(0.6)))
     Image.fromarray(np.dstack([rgb.astype('uint8'), a]), 'RGBA').crop(caja).save(f'{carpeta}/jugador{k}.png')
-    jugadores.append({'caja': caja, 'cara': caras_manual[k] if caras_manual else buscar_cara(m & (xx >= caja[0]) & (xx <= caja[2]))})
+    jugadores.append({'caja': caja, 'cara': caras_manual[k] if caras_manual else caras_haar[k] or buscar_cara(m & (xx >= caja[0]) & (xx <= caja[2]))})
     print('jugador', k, jugadores[-1])
 
 # ---------- 2. Qué hay que quitar de la mesa ----------
@@ -117,6 +147,14 @@ else:  # plastico: mesa blanca, las cartas también son blancas -> se toma lo im
 abanico_foto = np.zeros((H, W), np.uint8)
 cv2.fillPoly(abanico_foto, [np.array([[178, 905], [245, 752], [478, 760], [482, H], [228, H]], np.int32)], 1)
 objeto = (objeto | otras | abanico_foto.astype(bool)) & mesa & ~protegido
+# Opcional: OBJETOS="x0,y0,x1,y1;..." = SOLO se quitan esas zonas (para mesas con mantel de colores,
+# donde la detección automática confundiría las rayas del mantel con cartas)
+if os.environ.get('OBJETOS'):
+    objeto = np.zeros((H, W), bool)
+    for caja_o in os.environ['OBJETOS'].split(';'):
+        x0o, y0o, x1o, y1o = map(int, caja_o.split(','))
+        objeto[y0o:y1o, x0o:x1o] = True
+    objeto &= mesa & ~protegido
 objeto = nd.binary_closing(objeto, iterations=9 if tipo == 'plastico' else 3)
 objeto = nd.binary_fill_holes(objeto)
 lo, no = nd.label(objeto)

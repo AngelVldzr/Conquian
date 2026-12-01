@@ -218,6 +218,8 @@ function entrar(r) {
   $('#inicio').classList.add('oculto');
   $('#fondo-inicio').classList.add('oculto');
   Lluvia.detener();
+  // en PC, a los lados de la foto también caen cartas (en celular no hay lados)
+  requestAnimationFrame(() => Lluvia.iniciar('#lluvia-mesa', '#foto', { cuantas: 10, chicas: true }));
   $('#juego').classList.remove('oculto');
 }
 
@@ -560,6 +562,18 @@ function renderRivales() {
   // asiento sin jugador: se queda el de la foto como "mirón"
   const vacio = otros.length === 1 ? `<div class="miron" style="left:${pctX(e, (J0.caja[0] + J0.caja[2]) / 2)}%;top:calc(var(--y-mesa) - 1%)">👀 Mirón</div>` : '';
   $('#asientos').innerHTML = vacio + html.join('');
+  // si los letreros de dos rivales se enciman (jugadores sentados muy juntos), se separan
+  requestAnimationFrame(() => {
+    const izq = document.querySelector('#asientos .info-rival.izq');
+    const der = document.querySelector('#asientos .info-rival.der');
+    if (!izq || !der) return;
+    const a = izq.getBoundingClientRect(), b = der.getBoundingClientRect();
+    const choque = a.right + 6 - b.left;
+    if (choque > 0 && a.top < b.bottom && b.top < a.bottom) {
+      izq.style.marginLeft = `${(parseFloat(izq.style.marginLeft) || 0) - choque / 2}px`;
+      der.style.marginLeft = `${(parseFloat(der.style.marginLeft) || 0) + choque / 2}px`;
+    }
+  });
   // el texto de los globitos se pone como texto (nunca como HTML)
   document.querySelectorAll('#asientos .asiento').forEach((a) => {
     // el letrero y las jugadas del rival tampoco se salen por los lados

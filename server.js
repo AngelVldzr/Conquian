@@ -290,24 +290,22 @@ function metricaJugadores(sala, ids, evento, props) {
     if (j?.visitante) metricas.capturar(j.visitante, evento, typeof props === 'function' ? props(id) : props);
   }
 }
-function datosMano(sala, hasta = Date.now()) {
+function datosMano(sala) {
   return {
-    jugadores: sala.mano?.activos.size || 0,   // activos es un Set: se cuenta con .size
+    jugadores: sala.mano?.activos.length || 0,
     en_mesa: sala.jugadores.length,
     mano_num: sala.numMano,
     modo: sala.practica ? 'practica' : 'amigos',
     escenario: sala.escenario,
     apuesta: sala.apuesta,
-    duracion_seg: sala.inicioMano ? Math.round((hasta - sala.inicioMano) / 1000) : null,
+    duracion_seg: sala.inicioMano ? Math.round((Date.now() - sala.inicioMano) / 1000) : null,
   };
 }
 // La mano se quedó a medias (la anularon, cerraron la mesa o todos se fueron)
 function manoAbandonada(sala, motivo) {
   if (!sala.mano || sala.mano.fase === 'fin' || sala.reporteMano === sala.numMano) return;
   sala.reporteMano = sala.numMano;
-  // Si todos se fueron, la mesa se borra ~30 min después: la duración real es hasta la última jugada
-  const hasta = motivo === 'se_fueron' && sala.ultimaAccion ? sala.ultimaAccion : Date.now();
-  metricaJugadores(sala, sala.mano.activos, 'partida_abandonada', { ...datosMano(sala, hasta), motivo });
+  metricaJugadores(sala, sala.mano.activos, 'partida_abandonada', { ...datosMano(sala), motivo });
 }
 
 function procesarEventos(sala) {
@@ -605,7 +603,6 @@ io.on('connection', (socket) => {
 
       if (sala.final) falla('La mesa ya se cerró');
       sala.aviso = null;
-      sala.ultimaAccion = Date.now();
       switch (datos.tipo) {
         case 'finalizar':
           if (!esHost) falla('Solo el anfitrión puede cerrar la mesa');

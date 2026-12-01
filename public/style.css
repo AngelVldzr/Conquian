@@ -698,3 +698,18 @@ body:not(.vio-tutorial) .btn.tutorial { animation: llamar 1.8s ease-in-out infin
   .info-rival.izq .placa, .info-rival.der .placa { flex-wrap: wrap; justify-content: center; max-width: 47vw; row-gap: 2px; }
   .info-rival .placa .badge { font-size: 10px; }
 }
+
+/* Cartas a los lados de la foto en PC (encima del fondo borroso, detrás de la foto) */
+#lluvia-mesa { position: absolute; inset: 0; perspective: 900px; pointer-events: none; overflow: hidden; }
+#lluvia-mesa .cae { opacity: .85; }
+/* Celular: cartas quietas de fondo (sin animación) */
+.cae.quieta { position: absolute; animation: none; opacity: .38; aspect-ratio: 2 / 3; }
+.cae.quieta .lado { position: absolute; inset: 0; border-radius: 8%; }
+.cae.quieta .frente img { width: 100%; height: 100%; border-radius: 8%; }
+
+/* PC: el chat ya no se encima al menú (el menú abierto va arriba y el chat se esconde mientras) */
+#menu[open] { z-index: 40; }
+body:has(#menu[open]) #chat { visibility: hidden; }
+@media (min-aspect-ratio: 1/1) {
+  #menu > :not(summary) { max-height: calc(100dvh - 90px); overflow-y: auto; }
+}

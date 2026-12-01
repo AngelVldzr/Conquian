@@ -1,0 +1,91 @@
+{
+ "nombre": "\ud83e\udd69 La carnita asada: \"Los abuelos no perdonan\"",
+ "orden": 4,
+ "luzCara": "brightness(1.02) saturate(1.05)",
+ "ancho": 684,
+ "alto": 1024,
+ "yMesa": 632,
+ "mesa": "madera",
+ "jugadores": [
+  {
+   "caja": [
+    58,
+    349,
+    357,
+    645
+   ],
+   "cara": [
+    162,
+    373,
+    120,
+    129
+   ],
+   "poses": {
+    "baja": {
+     "caja": [
+      97,
+      282,
+      356,
+      646
+     ],
+     "cara": [
+      182,
+      388,
+      117,
+      126
+     ],
+     "fondo": "fondo0-baja.jpg",
+     "altoFondo": 640
+    },
+    "gana": {
+     "caja": [
+      2,
+      221,
+      460,
+      636
+     ],
+     "cara": [
+      170,
+      373,
+      113,
+      121
+     ],
+     "fondo": "fondo0-gana.jpg",
+     "altoFondo": 640
+    }
+   }
+  },
+  {
+   "caja": [
+    359,
+    307,
+    648,
+    645
+   ],
+   "cara": [
+    433,
+    342,
+    124,
+    133
+   ],
+   "poses": {
+    "gana": {
+     "caja": [
+      606,
+      162,
+      682,
+      455
+     ],
+     "cara": [
+      433,
+      342,
+      124,
+      133
+     ],
+     "fondo": "fondo1-gana.jpg",
+     "altoFondo": 640
+    }
+   }
+  }
+ ]
+}

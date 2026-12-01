@@ -191,64 +191,75 @@ const Lluvia = (() => {
   const PALOS = ['oros', 'copas', 'espadas', 'bastos'];
   const NUMS = [1, 2, 3, 4, 5, 6, 7, 10, 11, 12];
   const azar = (a, b) => a + Math.random() * (b - a);
-  let activa = false;
+  const cartaAzar = () => `baraja/${PALOS[Math.floor(Math.random() * 4)]}-${NUMS[Math.floor(Math.random() * NUMS.length)]}.jpg`;
+  let actual = null;   // { capa, centro, opciones }
 
-  function iniciar() {
-    const capa = document.querySelector('#lluvia');
-    if (!capa) return;
+  // capa: donde se dibujan · centro: el elemento que queda en medio (las cartas caen a sus lados)
+  // En celular (sin espacio a los lados) las cartas quedan QUIETAS de fondo: así no gasta datos ni batería.
+  function iniciar(capaSel = '#lluvia', centroSel = '#inicio', { cuantas = 16, chicas = false } = {}) {
+    const capa = document.querySelector(capaSel);
+    const centro = document.querySelector(centroSel);
+    if (!capa || !centro) return;
+    actual = { capaSel, centroSel, op: { cuantas, chicas } };
     capa.textContent = '';
-    activa = true;
     const reducir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const W = window.innerWidth;
-    const panel = document.querySelector('#inicio').getBoundingClientRect();
-    const izq = panel.left, der = W - panel.right;
-    const pc = Math.min(izq, der) >= 150;          // hay espacio a los lados del panel
-    const total = reducir ? 4 : pc ? 16 : 10;
-    for (let k = 0; k < total; k++) {
-      const ancho = pc ? azar(92, 140) : azar(58, 86);
-      let x;
-      if (pc) {
-        const lado = k % 2 === 0 ? 'izq' : 'der';
-        const banda = lado === 'izq' ? izq : der;
-        const dentro = azar(0.04, 0.96) * Math.max(10, banda - ancho);
-        x = lado === 'izq' ? dentro : panel.right + dentro;
-      } else {
-        x = azar(-0.15, 0.95) * W;
+    const W = window.innerWidth, H = window.innerHeight;
+    const r = centro.getBoundingClientRect();
+    const izq = r.left, der = W - r.right;
+    const pc = Math.min(izq, der) >= 130;
+    if (!pc) {
+      // celular: unas cuantas cartas quietas, inclinadas, detrás del panel
+      if (capaSel !== '#lluvia') return;      // en el juego la foto ocupa toda la pantalla
+      const puntos = [[-4, 6, -18], [70, 3, 14], [-8, 46, 10], [74, 40, -12], [6, 82, 16], [68, 86, -20]];
+      for (const [x, y, g] of puntos) {
+        const el = document.createElement('div');
+        el.className = 'cae quieta';
+        el.style.cssText = `left:${x}%; top:${y}%; width:${azar(70, 92)}px; transform: rotate(${g}deg);`;
+        el.innerHTML = `<div class="lado frente"><img src="${cartaAzar()}" alt="" draggable="false"></div>`;
+        capa.appendChild(el);
       }
-      const caida = azar(9, 17);             // segundos en cruzar la pantalla
-      const giro = azar(2.6, 4.6);           // segundos por vuelta
-      const palo = PALOS[Math.floor(Math.random() * 4)];
-      const num = NUMS[Math.floor(Math.random() * NUMS.length)];
+      return;
+    }
+    const total = reducir ? Math.min(4, cuantas) : cuantas;
+    for (let k = 0; k < total; k++) {
+      const lado = k % 2 === 0 ? 'izq' : 'der';
+      const banda = lado === 'izq' ? izq : der;
+      const ancho = Math.min(banda * 0.55, chicas ? azar(70, 110) : azar(92, 140));
+      const dentro = azar(0.04, 0.96) * Math.max(10, banda - ancho);
+      const x = lado === 'izq' ? dentro : r.right + dentro;
+      const caida = azar(9, 17) * (H / 900);
+      const giro = azar(2.6, 4.6);
       const el = document.createElement('div');
-      el.className = 'cae' + (pc ? '' : ' fondo');
+      el.className = 'cae';
       el.style.cssText = `left:${x}px; width:${ancho}px; animation-duration:${caida}s; animation-delay:${-azar(0, caida)}s;`
-        + `--meneo:${azar(-60, 60)}px; --inclina:${azar(-35, 35)}deg;`;
+        + `--meneo:${azar(-40, 40)}px; --inclina:${azar(-35, 35)}deg;`;
       el.innerHTML = `<div class="vuelta" style="animation-duration:${giro}s; animation-direction:${Math.random() < 0.5 ? 'normal' : 'reverse'}">
-          <div class="lado frente" style="animation-duration:${giro}s"><img src="baraja/${palo}-${num}.jpg" alt="" draggable="false">
+          <div class="lado frente" style="animation-duration:${giro}s"><img src="${cartaAzar()}" alt="" draggable="false">
             <i class="chispa" style="animation-duration:${giro}s"></i><i class="chispa dos" style="animation-duration:${giro}s"></i><i class="chispa tres" style="animation-duration:${giro}s"></i>
           </div>
           <div class="lado atras"></div>
         </div>`;
       capa.appendChild(el);
     }
-    // polvo dorado que titila
-    for (let k = 0; k < (reducir ? 0 : pc ? 36 : 18); k++) {
+    for (let k = 0; k < (reducir ? 0 : Math.round(cuantas * 2.2)); k++) {
       const p = document.createElement('i');
       p.className = 'polvo';
-      p.style.cssText = `left:${azar(0, 100)}%; top:${azar(0, 100)}%; animation-delay:${-azar(0, 4)}s; animation-duration:${azar(2.5, 5)}s;`;
+      const enIzq = k % 2 === 0;
+      const x = enIzq ? azar(0, izq) : azar(r.right, W);
+      p.style.cssText = `left:${x}px; top:${azar(0, 100)}%; animation-delay:${-azar(0, 4)}s; animation-duration:${azar(2.5, 5)}s;`;
       capa.appendChild(p);
     }
   }
-  function detener() {
-    activa = false;
-    const capa = document.querySelector('#lluvia');
+  function detener(capaSel = '#lluvia') {
+    const capa = document.querySelector(capaSel);
     if (capa) capa.textContent = '';
+    if (actual?.capaSel === capaSel) actual = null;
   }
   let reloj = null;
   window.addEventListener('resize', () => {
-    if (!activa) return;
+    if (!actual) return;
     clearTimeout(reloj);
-    reloj = setTimeout(iniciar, 300);
+    reloj = setTimeout(() => actual && iniciar(actual.capaSel, actual.centroSel, actual.op), 300);
   });
   return { iniciar, detener };
 })();

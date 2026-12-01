@@ -77,6 +77,9 @@ Image.fromarray(np.dstack([rgb, a]), 'RGBA').crop(caja).save(f'{carpeta}/jugador
 
 # Fondo: la foto completa de arriba hasta un poco abajo de la orilla de la mesa
 alto_fondo = min(H, max(c0[3], ym + 40) + 20)
+# Opcional: FONDO_MAX = hasta dónde se usa la foto de la pose (para no traer cartas que estén en la mesa)
+if os.environ.get('FONDO_MAX'):
+    alto_fondo = min(alto_fondo, int(os.environ['FONDO_MAX']))
 Image.fromarray(rgb[:alto_fondo]).save(f'{carpeta}/fondo{k}-{pose}.jpg', quality=84)
 
 # ---------- 3. La cara ----------

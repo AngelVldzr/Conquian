@@ -42,7 +42,7 @@ Juego de Conquián en línea con baraja española (40 cartas), vista en primera 
 
 ## Detalles de la vista
 
-- **Escenas de foto real:** el sitio de taxis, el mercado y la cantina son fotos. La mesa es la de la foto (huacales, mesa de plástico o paño verde), ya sin las cartas que traía.
+- **Escenas de foto real (6):** 🚕 El sitio, 🍅 El mercado, 🍺 La cantina, 🥩 La carnita asada, 🧱 La obra y 🎒 La uni. Se cambian en el menú ☰. La mesa es la de la foto (huacales, mesa de plástico o paño verde), ya sin las cartas que traía.
 - **Tus amigos son los jugadores de la foto:** cada quien se sienta en un lugar de la foto. Si sube su selfie, su cara se pone encima de la del jugador. Con 4 jugadores, el tercer rival se sienta un poco más atrás, entre los dos.
 - **Baraja clásica:** las 40 cartas salen de la foto "Spanish deck Fournier" (Wikimedia Commons), enderezadas, sin las marcas del fabricante y con el número grande en las esquinas (`public/baraja/`). Para regenerarlas: `python herramientas/preparar_baraja.py foto.jpg`.
 - **Monedas de $10** (anillo dorado, centro plateado) apiladas en el bote; se dibujan con `herramientas/hacer_moneda.py`.
@@ -164,6 +164,13 @@ python herramientas/agregar_pose.py foto.jpg taxis 1 gana
 - `taxis`: el escenario.
 - `1`: el jugador (`0` el de la izquierda, `1` el de la derecha).
 - `gana` (festeja cuando gana) o `baja` (pone cartas en la mesa).
+
+Opciones extra (variables antes del comando) para fotos difíciles:
+- `SEPARAR=1`: separa a los dos jugadores aunque estén hombro con hombro (usa sus caras).
+- `CARAS="x,y,ancho,alto;x,y,ancho,alto"`: dónde está cada cara, si no las encuentra solo.
+- `OBJETOS="x0,y0,x1,y1"`: solo borra esas zonas de la mesa (útil con manteles de colores).
+- `FIGURA_MAX=10`: hasta cuántos pixeles debajo de la orilla de la mesa se recorta al jugador.
+- En `agregar_pose.py`, `FONDO_MAX=640`: no usar la foto de la pose debajo de esa altura (para no traer sus cartas).
 
 La herramienta alinea la foto con la original, recorta al jugador y ubica su cara para la selfie. Ya vienen las 12 poses de los tres escenarios.
 

@@ -1,0 +1,91 @@
+{
+ "nombre": "\ud83c\udf92 La uni: \"Total, el profe no vino\"",
+ "orden": 6,
+ "luzCara": "brightness(1.02) saturate(1.02)",
+ "ancho": 684,
+ "alto": 1024,
+ "yMesa": 680,
+ "mesa": "madera",
+ "jugadores": [
+  {
+   "caja": [
+    40,
+    315,
+    362,
+    704
+   ],
+   "cara": [
+    176,
+    346,
+    134,
+    144
+   ],
+   "poses": {
+    "baja": {
+     "caja": [
+      74,
+      311,
+      360,
+      769
+     ],
+     "cara": [
+      181,
+      348,
+      131,
+      141
+     ],
+     "fondo": "fondo0-baja.jpg",
+     "altoFondo": 688
+    }
+   }
+  },
+  {
+   "caja": [
+    362,
+    296,
+    682,
+    707
+   ],
+   "cara": [
+    408,
+    334,
+    143,
+    153
+   ],
+   "poses": {
+    "baja": {
+     "caja": [
+      360,
+      295,
+      682,
+      706
+     ],
+     "cara": [
+      406,
+      337,
+      141,
+      151
+     ],
+     "fondo": "fondo1-baja.jpg",
+     "altoFondo": 688
+    },
+    "gana": {
+     "caja": [
+      290,
+      208,
+      682,
+      772
+     ],
+     "cara": [
+      408,
+      334,
+      130,
+      139
+     ],
+     "fondo": "fondo1-gana.jpg",
+     "altoFondo": 688
+    }
+   }
+  }
+ ]
+}

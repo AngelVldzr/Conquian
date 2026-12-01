@@ -1,0 +1,107 @@
+{
+ "nombre": "\ud83e\uddf1 La obra: \"Mientras llega el ingeniero\"",
+ "orden": 5,
+ "luzCara": "brightness(1.03) contrast(1.03) saturate(.95)",
+ "ancho": 684,
+ "alto": 1024,
+ "yMesa": 640,
+ "mesa": "madera",
+ "jugadores": [
+  {
+   "caja": [
+    62,
+    313,
+    351,
+    649
+   ],
+   "cara": [
+    200,
+    365,
+    78,
+    82
+   ],
+   "poses": {
+    "baja": {
+     "caja": [
+      67,
+      315,
+      346,
+      710
+     ],
+     "cara": [
+      200,
+      365,
+      78,
+      82
+     ],
+     "fondo": "fondo0-baja.jpg",
+     "altoFondo": 648
+    },
+    "gana": {
+     "caja": [
+      62,
+      203,
+      336,
+      643
+     ],
+     "cara": [
+      200,
+      365,
+      78,
+      82
+     ],
+     "fondo": "fondo0-gana.jpg",
+     "altoFondo": 648
+    }
+   }
+  },
+  {
+   "caja": [
+    351,
+    319,
+    682,
+    649
+   ],
+   "cara": [
+    425,
+    372,
+    78,
+    85
+   ],
+   "poses": {
+    "baja": {
+     "caja": [
+      356,
+      309,
+      621,
+      642
+     ],
+     "cara": [
+      447,
+      363,
+      78,
+      86
+     ],
+     "fondo": "fondo1-baja.jpg",
+     "altoFondo": 648
+    },
+    "gana": {
+     "caja": [
+      336,
+      177,
+      682,
+      667
+     ],
+     "cara": [
+      447,
+      350,
+      77,
+      84
+     ],
+     "fondo": "fondo1-gana.jpg",
+     "altoFondo": 648
+    }
+   }
+  }
+ ]
+}
