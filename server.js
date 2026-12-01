@@ -689,7 +689,15 @@ io.on('connection', (socket) => {
 
   // Lo único que el navegador puede reportar por su cuenta: que compartió la invitación
   socket.on('metrica', (tipo, extra) => {
-    if (!limiteAcciones(socket.id) || tipo !== 'invitacion_enviada') return;
+    if (!limiteAcciones(socket.id)) return;
+    // tutorial: cuántos lo abren y cuántos lo terminan (y en qué paso se quedan)
+    if (tipo === 'tutorial_abierto' || tipo === 'tutorial_terminado' || tipo === 'tutorial_cerrado') {
+      const paso = Number(extra?.paso);
+      metricas.capturar(socket.data.visitante, tipo, { paso: Number.isInteger(paso) && paso >= 0 && paso < 50 ? paso : null, desde: extra?.desde === 'juego' ? 'juego' : 'inicio' });
+      return;
+    }
+    if (tipo === 'patrocinio_click') return metricas.capturar(socket.data.visitante, 'patrocinio_click', {});
+    if (tipo !== 'invitacion_enviada') return;
     const sala = salas.get(socket.data.sala);
     if (!sala || !jugadorDe(sala, socket.data.id)) return;
     const medio = extra && ['compartir', 'copiar'].includes(extra.medio) ? extra.medio : 'otro';
@@ -729,6 +737,14 @@ process.on('unhandledRejection', (err) => console.error('Promesa rechazada:', er
 
 if (require.main === module) {
   server.listen(PUERTO, () => console.log(`🃏 Conquián listo en http://localhost:${PUERTO}`));
+  // Al publicar una versión nueva, Render apaga el servidor (SIGTERM) y las mesas se pierden
+  // (viven en memoria). Se avisa a todos para que no se queden con la pantalla congelada.
+  for (const senal of ['SIGTERM', 'SIGINT']) {
+    process.once(senal, () => {
+      io.emit('reinicio', { mensaje: 'Estamos actualizando el juego. En un minuto vuelve a entrar 🙏' });
+      metricas.vaciar().finally(() => setTimeout(() => process.exit(0), 800));
+    });
+  }
 }
 
 module.exports = { server, _prueba: { votar, procesarEventos, cobrar, finalizar, origenPermitido } };

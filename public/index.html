@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1b120c">
+  <meta name="theme-color" content="#0b1426">
+  <meta name="description" content="Juega Conquián con baraja española con tus amigos o practica contra la computadora. Gratis, sin dinero real.">
   <title>Conquián con los cuates</title>
-  <link rel="stylesheet" href="style.css?v=27">
+  <link rel="stylesheet" href="style.css?v=28">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🃏</text></svg>">
 </head>
 <body>
@@ -21,59 +22,118 @@
   </div>
 
   <!-- Pantalla de inicio -->
+  <div id="fondo-inicio" aria-hidden="true"><div id="lluvia"></div></div>
   <section id="inicio" class="panel-inicio">
-    <h1>Conquián <span>con los cuates</span></h1>
-    <p class="sub">Baraja española · 2 a 4 jugadores</p>
-    <label>Tu nombre <input id="nombre" maxlength="16" placeholder="Ej. Isaac" autocomplete="nickname"></label>
-    <div class="selfie">
-      <span id="vista-foto" class="retrato grande">🙂</span>
-      <div class="selfie-txt">
-        <b>Tu cara en el juego</b> <small>(opcional)</small>
-        <div class="selfie-btns">
-          <label class="chip">🤳 Tomar selfie<input id="foto-camara" type="file" accept="image/*" capture="user" hidden></label>
-          <label class="chip">🖼️ Subir foto<input id="foto-archivo" type="file" accept="image/*" hidden></label>
-          <button id="quitar-foto" class="chip oculto" type="button">Quitar</button>
+    <a id="patrocinio" class="oculto" target="_blank" rel="noopener sponsored"></a>
+
+    <header class="cabeza">
+      <div class="logo" aria-hidden="true"><img src="baraja/espadas-1.jpg" alt=""><img src="baraja/oros-1.jpg" alt=""><img src="baraja/copas-1.jpg" alt=""></div>
+      <h1>Conquián <span>con los cuates</span></h1>
+      <p class="sub">Baraja española · 2 a 4 jugadores</p>
+      <button id="btn-tutorial" class="btn tutorial" type="button">📖 ¿Cómo se juega? <small>Te lo explico en 2 minutos</small></button>
+    </header>
+
+    <div class="pasos-arriba">
+    <div class="paso">
+      <h2><i>1</i> ¿Cómo te llamas?</h2>
+      <input id="nombre" maxlength="16" placeholder="Escribe tu nombre" autocomplete="nickname" aria-label="Tu nombre">
+      <div class="selfie">
+        <span id="vista-foto" class="retrato grande">🙂</span>
+        <div class="selfie-txt">
+          <b>Tu cara en el juego</b> <small>(si quieres)</small>
+          <div class="selfie-btns">
+            <label class="chip">🤳 Tomar selfie<input id="foto-camara" type="file" accept="image/*" capture="user" hidden></label>
+            <label class="chip">🖼️ Subir foto<input id="foto-archivo" type="file" accept="image/*" hidden></label>
+            <button id="quitar-foto" class="chip oculto" type="button">Quitar</button>
+          </div>
         </div>
       </div>
     </div>
-    <label>¿Con cuánto entras? <small>(1 crédito = $1, escribe la cantidad que quieras)</small>
-      <input id="creditos" type="number" inputmode="numeric" min="10" max="100000" step="10" value="200">
-    </label>
-    <div class="atajos-creditos">
-      <button type="button" class="chip" data-creditos="50">$50</button>
-      <button type="button" class="chip" data-creditos="100">$100</button>
-      <button type="button" class="chip activo" data-creditos="200">$200</button>
-      <button type="button" class="chip" data-creditos="500">$500</button>
-      <button type="button" class="chip" data-creditos="1000">$1000</button>
-    </div>
-    <div class="dos">
-      <div class="bloque">
-        <h2>Abrir mesa</h2>
-        <label>Apuesta por mano
+
+    <div class="paso">
+      <h2><i>2</i> ¿Con cuántas monedas entras?</h2>
+      <p class="ayuda">Son monedas del juego. 1 moneda = $1 si quieren hacer cuentas al final.</p>
+      <div class="fila-monedas">
+        <label>Entras con
+          <input id="creditos" type="number" inputmode="numeric" min="10" max="100000" step="10" value="200" aria-label="Monedas con las que entras">
+        </label>
+        <label class="apuesta">Apuesta por mano
           <select id="apuesta"><option>5</option><option selected>10</option><option>20</option><option>50</option></select>
         </label>
-        <label class="regla"><input type="checkbox" id="regla-figuras"><span>Regla callejera: si alguien baja tercia de <b>1</b> o de <b>12</b>, se vota para <b>subir la apuesta</b> (solo si todos aceptan)</span></label>
-        <button id="btn-crear" class="btn oro">Crear mesa</button>
       </div>
-      <div class="bloque">
-        <h2>Unirme</h2>
-        <label>Código de la mesa <input id="codigo" maxlength="5" placeholder="ABCDE" autocapitalize="characters"></label>
-        <button id="btn-unirse" class="btn">Sentarme</button>
-      </div>
-    </div>
-    <div class="bloque practica">
-      <h2>🎯 Practicar solo</h2>
-      <p class="sub-practica">Juega contra la computadora para aprender o calentar la mano. Usa la misma apuesta y reglas de arriba.</p>
-      <div class="fila-practica">
-        <label>Rivales
-          <select id="rivales"><option value="1">1 rival</option><option value="2" selected>2 rivales</option><option value="3">3 rivales</option></select>
-        </label>
-        <button id="btn-practicar" class="btn">Practicar 🤖</button>
+      <div class="atajos-creditos">
+        <button type="button" class="chip" data-creditos="50">$50</button>
+        <button type="button" class="chip" data-creditos="100">$100</button>
+        <button type="button" class="chip activo" data-creditos="200">$200</button>
+        <button type="button" class="chip" data-creditos="500">$500</button>
+        <button type="button" class="chip" data-creditos="1000">$1000</button>
       </div>
     </div>
-    <p class="nota">Al cerrar la mesa, el juego te dice quién le debe cuánto a quién. El juego <b>no procesa ni guarda dinero real</b>: si se quieren pagar, es entre ustedes.</p>
-    <p class="nota legal">Solo para mayores de 18 años. Juega con responsabilidad. Tu nombre y tu selfie solo los ven quienes están en tu mesa y se borran del servidor al cerrarla. Contamos visitas y partidas de forma anónima (sin nombres, fotos ni chat) para mejorar el juego.</p>
+
+    </div>
+    <div class="paso">
+      <h2><i>3</i> ¿Cómo quieres jugar?</h2>
+      <div class="modos">
+        <div class="modo">
+          <div class="icono">🤖</div>
+          <h3>Practicar solo</h3>
+          <p class="explica">Juegas tú contra la computadora. <b>Ideal para aprender.</b></p>
+          <label>Rivales
+            <select id="rivales"><option value="1">1 rival</option><option value="2" selected>2 rivales</option><option value="3">3 rivales</option></select>
+          </label>
+          <button id="btn-practicar" class="btn plata">Practicar</button>
+        </div>
+        <div class="modo destacado">
+          <div class="icono">🃏</div>
+          <h3>Abrir mesa</h3>
+          <p class="explica">Tú abres la mesa y le mandas el <b>código</b> a tus amigos.</p>
+          <label class="regla"><input type="checkbox" id="regla-figuras"><span>Regla callejera: con tercia de 1 o de 12 se vota subir la apuesta</span></label>
+          <button id="btn-crear" class="btn oro">Crear mesa</button>
+        </div>
+        <div class="modo">
+          <div class="icono">🔑</div>
+          <h3>Unirme</h3>
+          <p class="explica">Escribe el <b>código de 5 letras</b> que te mandó tu amigo.</p>
+          <input id="codigo" maxlength="5" placeholder="ABCDE" autocapitalize="characters" aria-label="Código de la mesa">
+          <button id="btn-unirse" class="btn plata">Sentarme</button>
+        </div>
+      </div>
+    </div>
+
+    <p class="nota">El juego <b>no usa dinero real</b>: al final solo te dice quién le debe a quién.</p>
+    <p class="nota legal">Solo para mayores de 18 años. Juega con responsabilidad. Tu nombre y tu selfie solo los ven quienes están en tu mesa y se borran al cerrarla. Contamos visitas y partidas de forma anónima (sin nombres, fotos ni chat) para mejorar el juego.</p>
   </section>
+
+  <!-- Tutorial: solo hay que ir tocando "Siguiente" -->
+  <section id="tutorial" class="oculto" role="dialog" aria-modal="true" aria-labelledby="tuto-titulo">
+    <div class="tuto-caja">
+      <button id="tuto-cerrar" class="tuto-x" type="button" aria-label="Cerrar tutorial">✕</button>
+      <div class="tuto-progreso"><div id="tuto-barra"></div></div>
+      <p id="tuto-paso" class="tuto-paso"></p>
+      <div id="tuto-visual" class="tuto-visual"></div>
+      <h2 id="tuto-titulo"></h2>
+      <p id="tuto-texto" class="tuto-texto"></p>
+      <p id="tuto-animo" class="tuto-animo"></p>
+      <div class="tuto-botones">
+        <button id="tuto-atras" class="btn plata" type="button">◀ Atrás</button>
+        <button id="tuto-sig" class="btn oro" type="button">Siguiente ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- La mesa se perdió (el servidor se reinició) -->
+  <section id="mesa-perdida" class="oculto" role="alertdialog" aria-modal="true">
+    <div class="tuto-caja chica">
+      <div class="tuto-visual"><span class="emoji-grande">😕</span></div>
+      <h2>Esta mesa se cerró</h2>
+      <p class="tuto-texto">Pasa cuando el juego se actualiza o se pierde la conexión un buen rato. No perdiste nada: son monedas de juego.</p>
+      <div class="tuto-botones">
+        <button class="btn oro" type="button" data-perdida="practicar">🎯 Practicar de nuevo</button>
+        <button class="btn plata" type="button" data-perdida="inicio">🏠 Ir al inicio</button>
+      </div>
+    </div>
+  </section>
+  <div id="aviso-reinicio" class="oculto" role="status"></div>
 
   <!-- Mesa de juego -->
   <section id="juego" class="oculto">
@@ -120,6 +180,7 @@
       <summary class="chip">☰ Menú</summary>
       <div class="menu-panel">
         <label>Escenario <select id="sel-escenario" aria-label="Escenario"></select></label>
+        <button id="btn-tutorial-juego" class="chip" type="button">📖 ¿Cómo se juega?</button>
         <label class="chip" title="Cambiar la foto de tu personaje">🤳 Cambiar mi cara<input id="foto-juego" type="file" accept="image/*" hidden></label>
         <div id="jugadores-host" class="oculto"><b>👥 Jugadores</b><ul id="lista-sacar"></ul></div>
         <button id="btn-anular" class="chip oculto">Anular mano</button>
@@ -134,8 +195,9 @@
   <div id="toast"></div>
 
   <script src="/socket.io/socket.io.js"></script>
-  <script src="cartas.js?v=27"></script>
-  <script src="escenarios.js?v=27"></script>
-  <script src="app.js?v=27"></script>
+  <script src="cartas.js?v=28"></script>
+  <script src="escenarios.js?v=28"></script>
+  <script src="tutorial.js?v=28"></script>
+  <script src="app.js?v=28"></script>
 </body>
 </html>

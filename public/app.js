@@ -86,6 +86,45 @@ $('#nombre').value = localStorage.getItem('conquian-nombre') || '';
 pintarEscenario('cantina');
 mostrarMiFoto();
 
+// ---------------- Pantalla de inicio: lluvia de cartas, tutorial y patrocinio ----------------
+requestAnimationFrame(() => { if (!$('#inicio').classList.contains('oculto')) Lluvia.iniciar(); });
+Tutorial.preparar();
+window.alMetrica = (tipo, datos) => socket.emit('metrica', tipo, datos);
+window.alPracticar = () => {
+  if (!$('#nombre').value.trim()) {
+    $('#nombre').focus();
+    $('#nombre').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return toast('Escribe tu nombre y toca "Practicar" 🤖', 'ok');
+  }
+  $('#btn-practicar').click();
+};
+$('#btn-tutorial').onclick = () => Tutorial.abrir('inicio');
+$('#btn-tutorial-juego').onclick = () => { $('#menu').open = false; Tutorial.abrir('juego'); };
+// Viene de "Practicar de nuevo" (la mesa anterior se cerró): arranca solo
+try {
+  const rivales = sessionStorage.getItem('conquian-practicar');
+  if (rivales) {
+    sessionStorage.removeItem('conquian-practicar');
+    $('#rivales').value = rivales;
+    if ($('#nombre').value.trim()) socket.once('connect', () => $('#btn-practicar').click());
+  }
+} catch { /* nada */ }
+// Espacio para un patrocinador (se activa editando public/patrocinio.json)
+fetch('patrocinio.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((p) => {
+  if (!p || p.activo !== true || typeof p.link !== 'string' || !/^https:\/\//.test(p.link)) return;
+  const a = $('#patrocinio');
+  a.href = p.link;
+  a.textContent = '';
+  if (typeof p.imagen === 'string' && /^img\/[\w.-]+$/.test(p.imagen)) {
+    const img = document.createElement('img'); img.src = p.imagen; img.alt = String(p.texto || 'Patrocinador'); a.appendChild(img);
+  } else {
+    const t = document.createElement('span'); t.textContent = String(p.texto || ''); a.appendChild(t);
+  }
+  const etq = document.createElement('small'); etq.textContent = 'Patrocinador'; a.appendChild(etq);
+  a.classList.remove('oculto');
+  a.onclick = () => socket.emit('metrica', 'patrocinio_click', {});
+}).catch(() => { /* sin patrocinio */ });
+
 // ---------------- Selfie ----------------
 // Recorta la foto al centro, la achica y la vuelve un jpg ligero (~10 KB)
 function procesarFoto(archivo) {
@@ -148,7 +187,8 @@ $('#creditos').oninput = () => document.querySelectorAll('[data-creditos]').forE
 function leerNombre() {
   const n = $('#nombre').value.trim();
   if (!n) { toast('Escribe tu nombre'); $('#nombre').focus(); return null; }
-  localStorage.setItem('conquian-nombre', n);
+  try { localStorage.setItem('conquian-nombre', n); } catch { /* navegador sin almacenamiento (p. ej. dentro de Facebook) */ }
+  miMesa.nombre = n;
   return n;
 }
 
@@ -172,25 +212,60 @@ $('#btn-unirse').onclick = () => {
 
 function entrar(r) {
   if (!r || r.error) return toast(r ? r.error : 'Sin respuesta del servidor');
-  sessionStorage.setItem('conquian-sala', r.codigo);
+  miMesa.codigo = r.codigo;
+  try { sessionStorage.setItem('conquian-sala', r.codigo); } catch { /* sin almacenamiento */ }
   history.replaceState(null, '', '?sala=' + r.codigo);
   $('#inicio').classList.add('oculto');
+  $('#fondo-inicio').classList.add('oculto');
+  Lluvia.detener();
   $('#juego').classList.remove('oculto');
 }
 
-// Si se cae el internet o recargas, vuelves a tu lugar
+// Si se cae el internet, cambias de app o recargas, vuelves a tu lugar.
+// (se guarda también en memoria: en el navegador de Facebook a veces no hay almacenamiento)
+const miMesa = { codigo: null, nombre: null, practica: false, rivales: 2 };
+const leerGuardado = (k, alm = localStorage) => { try { return alm.getItem(k); } catch { return null; } };
+function volverAMiMesa(listo) {
+  const codigo = miMesa.codigo || leerGuardado('conquian-sala', sessionStorage);
+  const nombre = miMesa.nombre || leerGuardado('conquian-nombre') || $('#nombre').value.trim();
+  if (!codigo || !nombre) return listo(false);
+  socket.emit('unirse', { codigo, nombre, llave: miLlave, foto: miFoto }, (r) => {
+    if (r && !r.error) { entrar(r); listo(true); }
+    else {
+      try { sessionStorage.removeItem('conquian-sala'); } catch { /* nada */ }
+      listo(false, r && r.error);
+    }
+  });
+}
 socket.on('connect', () => {
-  const codigo = sessionStorage.getItem('conquian-sala');
-  const nombre = localStorage.getItem('conquian-nombre');
-  if (codigo && nombre) {
-    socket.emit('unirse', { codigo, nombre, llave: miLlave, foto: miFoto }, (r) => {
-      if (r && !r.error) entrar(r);
-      else sessionStorage.removeItem('conquian-sala');
-    });
-  }
+  volverAMiMesa((ok) => { if (!ok && estado) mostrarMesaPerdida(); });
+});
+// El servidor avisa que se va a reiniciar (versión nueva del juego)
+socket.on('reinicio', (d) => {
+  $('#aviso-reinicio').textContent = '🔄 ' + ((d && d.mensaje) || 'Estamos actualizando el juego');
+  $('#aviso-reinicio').classList.remove('oculto');
+});
+socket.on('connect', () => $('#aviso-reinicio').classList.add('oculto'));
+
+// La mesa ya no existe (el servidor se reinició): en vez de dejar la pantalla congelada, se explica qué pasó
+function mostrarMesaPerdida() {
+  const caja = $('#mesa-perdida');
+  if (!caja.classList.contains('oculto')) return;
+  caja.querySelector('[data-perdida="practicar"]').classList.toggle('oculto', !miMesa.practica);
+  caja.classList.remove('oculto');
+}
+document.querySelectorAll('[data-perdida]').forEach((b) => {
+  b.onclick = () => {
+    if (b.dataset.perdida === 'practicar') {
+      try { sessionStorage.setItem('conquian-practicar', String(miMesa.rivales || 2)); } catch { /* nada */ }
+    }
+    try { sessionStorage.removeItem('conquian-sala'); } catch { /* nada */ }
+    location.href = location.pathname;
+  };
 });
 
 socket.on('estado', (e) => {
+  if (e?.sala) { miMesa.practica = Boolean(e.sala.practica); if (e.sala.practica) miMesa.rivales = Math.max(1, e.jugadores.length - 1); }
   const antes = estado?.mano;
   const avisoAntes = estado?.sala.aviso;
   const dineroAntes = estado && { bote: estado.sala.bote, monedas: Object.fromEntries(estado.jugadores.map((j) => [j.id, j.monedas])) };
@@ -246,8 +321,13 @@ socket.on('estado', (e) => {
 
 socket.on('fotos', (f) => { fotos = f || {}; if (estado) render(); });
 
-function accion(tipo, datos = {}, siFalla) {
+function accion(tipo, datos = {}, siFalla, reintento = false) {
   socket.emit('accion', { tipo, ...datos }, (r) => {
+    // se perdió el lugar (internet o se cambió de app): se vuelve a sentar y se repite la jugada
+    if (r && r.error === 'No estás en una mesa' && !reintento) {
+      volverAMiMesa((ok) => { if (ok) accion(tipo, datos, siFalla, true); else mostrarMesaPerdida(); });
+      return;
+    }
     if (r && r.error) { toast(r.error); if (siFalla) siFalla(r.error); }
   });
 }
@@ -535,6 +615,14 @@ function renderCentro() {
   // En la mesa solo van TUS jugadas; las de cada rival van arriba de su nombre
   const mias = m.jugadas.filter((jg) => jg.duenio === estado.yo);
   const jugadas = mias.length ? `<div class="tit-jugadas">Tus jugadas</div>${mias.map(jugadaHTML).join('')}` : '';
+  // Que TODAS tus jugadas quepan a la vista (nada escondido de lado): las cartas se achican y, si hace falta, van en 2 filas
+  const ajuste = (() => {
+    const ancho = mias.reduce((t, jg) => t + 1 + 0.5 * (jg.cartas.length - 1) + 0.25, 0.3);
+    let k = Math.min(0.088, 0.6 / ancho);
+    if (k >= 0.052) return { k: +k.toFixed(4), envolver: false };
+    k = Math.min(0.07, 1.2 / ancho);
+    return { k: +k.toFixed(4), envolver: true };
+  })();
 
   const puedoTirar = m.fase === 'descartar' && m.turno === estado.yo;
   const colDesc = `<div class="fila">
@@ -542,7 +630,7 @@ function renderCentro() {
       ${m.esperando ? `<div class="meta4">${esc(nombreProp(m.esperando))}: ${8 - m.faltanParaEntrar}/8</div>` : '<div class="etq">Descartes</div>'}</div>
   </div>`;
 
-  $('#sobre-mesa').innerHTML = `<div class="zona-mazo">${colMazo}</div><div id="jugadas" class="${mias.length ? 'con-jugadas' : ''}">${jugadas}</div><div class="zona-desc">${colDesc}</div>`;
+  $('#sobre-mesa').innerHTML = `<div class="zona-mazo">${colMazo}</div><div id="jugadas" class="${mias.length ? 'con-jugadas' : ''} ${ajuste.envolver ? 'envolver' : ''}" style="--mini-w: calc(var(--ew) * ${ajuste.k})">${jugadas}</div><div class="zona-desc">${colDesc}</div>`;
 }
 
 // Pistas doradas: cartas de tu mano que pueden formar o completar una jugada

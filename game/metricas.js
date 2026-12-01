@@ -56,10 +56,7 @@ async function vaciar() {
   }
 }
 
-// Al apagar el servidor (Render manda SIGTERM al publicar) se manda lo pendiente
-for (const senal of ['SIGTERM', 'SIGINT']) {
-  process.once(senal, () => { vaciar().finally(() => process.exit(0)); });
-}
+// (al apagar el servidor, server.js manda lo pendiente con vaciar())
 
 module.exports = {
   activo: () => Boolean(CLAVE),

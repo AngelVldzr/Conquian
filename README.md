@@ -25,6 +25,14 @@ Juego de Conquián en línea con baraja española (40 cartas), vista en primera 
 - **4º jugador:** espera sin cartas. Cuando se juntan 8 descartes, esas son su mano y entra a jugar normal. Cada mano rota quién espera.
 - Las cartas con borde naranja en una jugada son las que acomodó otro jugador.
 
+## Pantalla de inicio y tutorial
+
+- **3 pasos:** 1) tu nombre (y tu cara si quieres), 2) con cuántas monedas entras y la apuesta, 3) cómo quieres jugar: **Practicar solo**, **Abrir mesa** o **Unirme**. Cada modo trae una explicación de una línea.
+- **Cartas que caen** dando vueltas y brillan cuando enseñan la cara (en PC por los lados, en celular de fondo).
+- **📖 ¿Cómo se juega?:** tutorial de 14 pasos, solo se toca **Siguiente** (o se desliza con el dedo). Explica la meta, la baraja, el cambio, el turno, tercias, corridas, pagar, acomodar, echar, recorte, ganar y las ayudas de la pantalla. Al final lleva a practicar. También está en el menú ☰ durante el juego.
+- **Si la mesa se pierde** (por ejemplo, al publicar una versión nueva el servidor se reinicia): sale un aviso "Estamos actualizando el juego" y luego "Esta mesa se cerró", con botones para **practicar de nuevo** o **ir al inicio**. Si solo se fue el internet o cambiaste de app, el juego te vuelve a sentar solo y repite tu jugada.
+- **Patrocinador (opcional):** edita `public/patrocinio.json` (`"activo": true`, texto o imagen en `public/img/` y un link `https://`). Sale como una franja delgada arriba del inicio. Los clics se cuentan en PostHog como `patrocinio_click`.
+
 ## Modo práctica (un jugador)
 
 - En la pantalla de inicio, **🎯 Practicar solo**: eliges 1, 2 o 3 rivales de la computadora (🤖 Don Chuy, El Profe, La Güera…).
@@ -125,6 +133,8 @@ Para saber cuánta gente llega, si juega, si comparte y si **regresa** (retenci�
 | `partida_iniciada` / `partida_terminada` / `partida_abandonada` | Si las terminan o las dejan a medias (y por qué) |
 | `jugador_regresa` | Volvió otro día (`dias`, `dia_1`, `dia_7`) |
 | `mesa_cerrada` | Cuántas manos jugaron y cuánto duró la mesa |
+| `tutorial_abierto` / `tutorial_terminado` / `tutorial_cerrado` | Cuántos ven el tutorial y en qué paso lo dejan |
+| `jugador_sacado`, `patrocinio_click` | Jugadores que el anfitrión sacó; clics al patrocinador |
 
 **Privacidad:** a PostHog solo le llega un id de visitante al azar. Nunca nombres, selfies, chat, códigos de mesa, la llave secreta ni la IP. Si el navegador tiene "No rastrear" activado, no se manda nada. Sin `POSTHOG_KEY` (por ejemplo en tu compu) no se manda nada.
 

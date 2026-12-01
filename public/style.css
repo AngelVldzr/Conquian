@@ -459,3 +459,242 @@ input, select { padding: 10px 12px; border-radius: 10px; border: 1px solid #6b5a
 #lista-sacar { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 #lista-sacar li { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; }
 #lista-sacar .chip.rojo { background: #8e1f1f; border-color: #ff8a80; color: #fff; padding: 3px 12px; }
+
+/* Tus jugadas: nunca se esconden de lado (las cartas se achican o pasan a 2 filas) */
+#jugadas { overflow: visible; position: relative; }
+#jugadas.con-jugadas { margin-top: 1.3em; }
+#jugadas.envolver { flex-wrap: wrap; justify-content: center; row-gap: 4px; }
+#jugadas .tit-jugadas { position: absolute; left: 6px; top: -1.35em; background: rgba(233,184,36,.9); color: #3a2410; font-weight: 700;
+  border-radius: 6px 6px 0 0; padding: 0 7px; margin: 0; }
+
+/* =============================================================
+   PANTALLA DE INICIO (rediseño): azul noche + dorado
+   ============================================================= */
+:root { --navy: #0b1426; --navy-2: #13203b; --navy-3: #1b2b4d; --oro-1: #f6d77a; --oro-2: #d4a33a; --oro-3: #a8781c; --linea: #c9a24a; }
+#fondo-inicio { position: fixed; inset: 0; z-index: 4; overflow: hidden; pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 35%, rgba(60, 90, 160, .35), transparent 70%),
+    repeating-linear-gradient(45deg, rgba(201,162,74,.045) 0 2px, transparent 2px 34px),
+    repeating-linear-gradient(-45deg, rgba(201,162,74,.045) 0 2px, transparent 2px 34px),
+    radial-gradient(ellipse at 50% 40%, #1a2a4c 0%, var(--navy) 60%, #050a14 100%); }
+#lluvia { position: absolute; inset: 0; perspective: 900px; }
+
+/* --- cartas que caen dando vueltas --- */
+.cae { position: absolute; top: 0; aspect-ratio: 2 / 3; animation: caer linear infinite; will-change: transform; }
+.cae.fondo { opacity: .5; }
+.cae .vuelta { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; animation: girar linear infinite; }
+.cae .lado { position: absolute; inset: 0; border-radius: 8%; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: visible; }
+.cae .frente { background: #fff; box-shadow: 0 10px 24px rgba(0,0,0,.45); }
+.cae .frente img { width: 100%; height: 100%; border-radius: 8%; display: block; }
+.cae .atras { transform: rotateY(180deg); border: 3px solid #fff; box-shadow: 0 10px 24px rgba(0,0,0,.45);
+  background: repeating-linear-gradient(45deg, #1d3d74 0 5px, #2c5aa8 5px 10px); }
+@keyframes caer {
+  from { transform: translate3d(0, -30vh, 0) rotate(var(--inclina)); }
+  50% { transform: translate3d(var(--meneo), 50vh, 0) rotate(calc(var(--inclina) * -1)); }
+  to { transform: translate3d(0, 115vh, 0) rotate(var(--inclina)); }
+}
+@keyframes girar { from { transform: rotateY(0) rotateX(12deg); } to { transform: rotateY(360deg) rotateX(12deg); } }
+/* destellos: solo brillan cuando la carta enseña la cara (inicio y fin de cada vuelta) */
+.cae .chispa { position: absolute; z-index: 2; width: 34%; aspect-ratio: 1; left: -8%; top: -6%; pointer-events: none; animation: chispa linear infinite;
+  background: radial-gradient(circle, #fff 0 8%, rgba(255,236,170,.9) 12%, transparent 45%),
+              conic-gradient(from 0deg, transparent 0 40deg, rgba(255,240,190,.95) 45deg, transparent 50deg 130deg, rgba(255,240,190,.95) 135deg, transparent 140deg 220deg, rgba(255,240,190,.95) 225deg, transparent 230deg 310deg, rgba(255,240,190,.95) 315deg, transparent 320deg);
+  -webkit-mask: radial-gradient(circle, #000 30%, transparent 70%); mask: radial-gradient(circle, #000 30%, transparent 70%); }
+.cae .chispa.dos { left: auto; right: -10%; top: 40%; width: 20%; }
+.cae .chispa.tres { left: 30%; top: auto; bottom: -8%; width: 16%; }
+@keyframes chispa {
+  0% { opacity: 1; transform: scale(1.15) rotate(0deg); }
+  10% { opacity: .9; transform: scale(.9) rotate(25deg); }
+  20%, 80% { opacity: 0; transform: scale(.2) rotate(60deg); }
+  90% { opacity: .9; transform: scale(.9) rotate(-25deg); }
+  100% { opacity: 1; transform: scale(1.15) rotate(0deg); }
+}
+/* brillo dorado de la cara cuando queda de frente */
+.cae .frente { animation: brillo-cara linear infinite; animation-duration: inherit; }
+@keyframes brillo-cara { 0%, 100% { box-shadow: 0 0 22px 4px rgba(255,220,120,.75), 0 10px 24px rgba(0,0,0,.45); } 20%, 80% { box-shadow: 0 10px 24px rgba(0,0,0,.45); } }
+.polvo { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #ffe7a0; box-shadow: 0 0 6px 2px rgba(255,215,120,.7);
+  animation: titila ease-in-out infinite; }
+@keyframes titila { 0%, 100% { opacity: 0; transform: scale(.4); } 50% { opacity: .9; transform: scale(1.2); } }
+@media (prefers-reduced-motion: reduce) { .cae { animation-duration: 40s !important; } .cae .vuelta { animation-duration: 20s !important; } }
+
+/* --- el panel --- */
+.panel-inicio { font-size: 17px; width: min(860px, 94vw); max-height: 94dvh; padding: 20px 22px 16px; color: #eef1f7;
+  background: linear-gradient(180deg, rgba(19,32,59,.93), rgba(11,20,38,.93)); border: 1.5px solid var(--linea);
+  border-radius: 22px; box-shadow: 0 0 0 1px rgba(255,255,255,.04) inset, 0 0 40px rgba(201,162,74,.18), 0 30px 80px rgba(0,0,0,.6);
+  backdrop-filter: blur(3px); scrollbar-width: thin; scrollbar-color: var(--oro-2) transparent; }
+.panel-inicio .cabeza { text-align: center; margin-bottom: 6px; }
+.panel-inicio .logo { display: flex; justify-content: center; height: 64px; margin-bottom: 2px; }
+.panel-inicio .logo img { width: 40px; height: 60px; border-radius: 5px; box-shadow: 0 4px 10px rgba(0,0,0,.5); border: 1px solid #fff; }
+.panel-inicio .logo img:nth-child(1) { transform: rotate(-14deg) translate(10px, 4px); }
+.panel-inicio .logo img:nth-child(2) { transform: translateY(-3px); z-index: 1; }
+.panel-inicio .logo img:nth-child(3) { transform: rotate(14deg) translate(-10px, 4px); }
+.panel-inicio h1 { font-size: clamp(2rem, 6vw, 2.6rem); line-height: 1.05; letter-spacing: .5px;
+  background: linear-gradient(180deg, #fff3c4, var(--oro-1) 40%, var(--oro-2) 70%, var(--oro-3)); -webkit-background-clip: text; background-clip: text; color: transparent;
+  text-shadow: 0 2px 14px rgba(212,163,58,.25); }
+.panel-inicio h1 span { display: block; font-family: "Trebuchet MS", system-ui, sans-serif; font-size: 1rem; letter-spacing: 3px; text-transform: uppercase;
+  color: #dfe5f2; -webkit-text-fill-color: #dfe5f2; font-weight: 600; margin-top: 4px; }
+.panel-inicio .sub { margin: 4px 0 12px; font-size: .9rem; color: #b9c3d8; opacity: 1; }
+.panel-inicio .paso { background: rgba(255,255,255,.035); border: 1px solid rgba(201,162,74,.28); border-radius: 16px; padding: 14px 16px; margin: 12px 0; }
+.panel-inicio h2 { display: flex; align-items: center; gap: 10px; font-size: 1.12rem; color: var(--oro-1); margin: 0 0 10px; }
+.panel-inicio h2 i { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; font-style: normal; font-size: .95rem;
+  background: linear-gradient(180deg, var(--oro-1), var(--oro-2)); color: #2b1d05; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+.panel-inicio .ayuda { margin: -4px 0 10px; font-size: .85rem; color: #aeb9d0; }
+.panel-inicio input, .panel-inicio select { width: 100%; min-height: 48px; font-size: 1.05rem; color: #fff; background: #0c1730;
+  border: 1.5px solid #34466d; border-radius: 12px; padding: 10px 14px; }
+.panel-inicio select { appearance: none; -webkit-appearance: none; padding-right: 38px; cursor: pointer;
+  background: #0c1730 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' stroke='%23e9c46a' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 14px center; }
+.panel-inicio input:focus, .panel-inicio select:focus { outline: none; border-color: var(--oro-1); box-shadow: 0 0 0 3px rgba(246,215,122,.25); }
+.panel-inicio input::placeholder { color: #7f8cab; }
+.panel-inicio label { margin: 0; font-size: .92rem; color: #cfd7e8; gap: 6px; }
+.panel-inicio .selfie { margin: 12px 0 0; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
+.panel-inicio .retrato.grande { border: 2px solid var(--oro-2); background: #0c1730; border-radius: 50%; width: 62px; height: 62px; display: grid; place-items: center; }
+.panel-inicio .chip { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 14px; font-size: .92rem;
+  background: rgba(255,255,255,.07); color: #eef1f7; border: 1px solid rgba(255,255,255,.18); border-radius: 999px; cursor: pointer; }
+.panel-inicio .fila-monedas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; }
+.panel-inicio .atajos-creditos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 10px 0 0; }
+.panel-inicio .atajos-creditos .chip { width: 100%; padding: 6px 4px; }
+.panel-inicio .atajos-creditos .chip.activo { background: linear-gradient(180deg, var(--oro-1), var(--oro-2)); color: #2b1d05; border-color: var(--oro-1); font-weight: 700; }
+
+/* los 3 modos de juego, del mismo tamaño y con el botón siempre abajo */
+.modos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: stretch; }
+.modo { display: flex; flex-direction: column; gap: 10px; text-align: center; padding: 16px 14px 14px; border-radius: 16px;
+  background: linear-gradient(180deg, var(--navy-3), var(--navy-2)); border: 1px solid #2f4370; }
+.modo.destacado { border-color: var(--oro-2); box-shadow: 0 0 0 1px rgba(246,215,122,.25) inset, 0 0 22px rgba(212,163,58,.15); }
+.modo .icono { font-size: 2rem; line-height: 1; }
+.modo h3 { margin: 0; font-family: Georgia, serif; font-size: 1.25rem; color: var(--oro-1); }
+.modo .explica { margin: 0; font-size: .95rem; line-height: 1.35; color: #dbe2f0; min-height: 3.9em; }
+.modo label { text-align: left; }
+.modo .btn { margin-top: auto; }
+.modo #codigo { text-align: center; letter-spacing: 6px; text-transform: uppercase; font-weight: 700; }
+.panel-inicio label.regla { flex-direction: row; align-items: flex-start; text-align: left; font-size: .82rem; line-height: 1.3; color: #c3cce0; }
+.panel-inicio label.regla input { width: 20px; min-height: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--oro-2); }
+
+/* botones: dorado (principal) y plateado (secundario), todos del mismo alto */
+.panel-inicio .btn, #tutorial .btn, #mesa-perdida .btn { width: 100%; min-height: 52px; font-size: 1.08rem; font-weight: 800; border-radius: 14px; letter-spacing: .3px;
+  border: 1px solid rgba(255,255,255,.35); cursor: pointer; transition: transform .08s, filter .15s; }
+.panel-inicio .btn.oro, #tutorial .btn.oro, #mesa-perdida .btn.oro { color: #2b1d05; background: linear-gradient(180deg, #fff0b8 0%, var(--oro-1) 18%, var(--oro-2) 62%, var(--oro-3) 100%);
+  box-shadow: 0 4px 0 #6f4f10, 0 8px 18px rgba(212,163,58,.35); }
+.panel-inicio .btn.plata, #tutorial .btn.plata, #mesa-perdida .btn.plata { color: #13203b; background: linear-gradient(180deg, #ffffff 0%, #e6eaf1 30%, #b9c2d2 75%, #9aa5b9 100%);
+  box-shadow: 0 4px 0 #5b667c, 0 8px 18px rgba(0,0,0,.3); }
+.panel-inicio .btn:hover, #tutorial .btn:hover, #mesa-perdida .btn:hover { filter: brightness(1.06); }
+.panel-inicio .btn:active, #tutorial .btn:active, #mesa-perdida .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #444; }
+
+/* botón del tutorial (bien visible: muchos jugadores son nuevos) */
+.btn.tutorial { display: inline-flex; flex-direction: column; align-items: center; width: auto !important; min-width: min(340px, 100%); padding: 8px 26px;
+  color: var(--oro-1); background: rgba(212,163,58,.12) !important; border: 1.5px solid var(--oro-2) !important; box-shadow: 0 0 18px rgba(212,163,58,.2) !important; }
+.btn.tutorial small { font-weight: 500; font-size: .8rem; color: #cfd7e8; }
+body:not(.vio-tutorial) .btn.tutorial { animation: llamar 1.8s ease-in-out infinite; }
+@keyframes llamar { 50% { box-shadow: 0 0 0 6px rgba(246,215,122,.18), 0 0 26px rgba(246,215,122,.45) !important; } }
+
+.panel-inicio .nota { text-align: center; font-size: .85rem; color: #b9c3d8; margin: 10px 0 2px; }
+.panel-inicio .nota.legal { font-size: .72rem; color: #8592ad; }
+
+/* patrocinador: franja delgada arriba, no estorba */
+#patrocinio { display: flex; align-items: center; justify-content: center; gap: 10px; margin: -6px -8px 10px; padding: 6px 10px; min-height: 44px;
+  border-radius: 12px; background: rgba(255,255,255,.06); border: 1px dashed rgba(201,162,74,.5); color: #eef1f7; text-decoration: none; font-size: .9rem; }
+#patrocinio img { max-height: 60px; max-width: 100%; border-radius: 8px; }
+#patrocinio small { font-size: .65rem; color: #8592ad; text-transform: uppercase; letter-spacing: 1px; }
+
+/* Celular: todo en una columna, letras grandes, el panel deja ver las cartas de fondo */
+@media (max-width: 700px) {
+  .panel-inicio { width: 94vw; padding: 16px 14px 12px; background: linear-gradient(180deg, rgba(19,32,59,.86), rgba(11,20,38,.88)); backdrop-filter: none; }
+  .modos { grid-template-columns: 1fr; }
+  .modo { display: grid; grid-template-columns: 52px 1fr; grid-template-areas: "ico tit" "ico txt" "ctl ctl" "btn btn"; text-align: left; column-gap: 10px; row-gap: 8px; }
+  .modo .icono { grid-area: ico; align-self: center; font-size: 2.2rem; text-align: center; }
+  .modo h3 { grid-area: tit; }
+  .modo .explica { grid-area: txt; min-height: 0; }
+  .modo label, .modo #codigo { grid-area: ctl; }
+  .modo .btn { grid-area: btn; }
+  .panel-inicio .atajos-creditos { grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .panel-inicio .atajos-creditos .chip { font-size: .85rem; padding: 6px 2px; }
+}
+
+/* =============================================================
+   TUTORIAL
+   ============================================================= */
+#tutorial, #mesa-perdida { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 12px;
+  background: rgba(3, 8, 18, .78); backdrop-filter: blur(4px); }
+.tuto-caja { position: relative; width: min(600px, 96vw); max-height: 96dvh; overflow: auto; text-align: center; color: #eef1f7; font-size: 18px;
+  background: linear-gradient(180deg, #16244a, var(--navy)); border: 1.5px solid var(--linea); border-radius: 22px; padding: 18px 20px 18px;
+  box-shadow: 0 0 40px rgba(201,162,74,.2), 0 30px 80px rgba(0,0,0,.6); }
+.tuto-caja.chica { width: min(460px, 94vw); }
+.tuto-x { position: absolute; right: 10px; top: 10px; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.25);
+  background: rgba(255,255,255,.08); color: #fff; font-size: 18px; cursor: pointer; }
+.tuto-progreso { height: 8px; margin: 6px 52px 4px; background: rgba(255,255,255,.1); border-radius: 999px; overflow: hidden; }
+#tuto-barra { height: 100%; width: 0; background: linear-gradient(90deg, var(--oro-2), var(--oro-1)); border-radius: 999px; transition: width .35s ease; }
+.tuto-paso { margin: 2px 0 8px; font-size: .85rem; color: #aeb9d0; }
+.tuto-visual { min-height: 170px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 12px 6px;
+  background: radial-gradient(ellipse at 50% 45%, #2f6b3c, #1a3f24 70%); border-radius: 16px; border: 1px solid rgba(255,255,255,.12);
+  box-shadow: inset 0 0 30px rgba(0,0,0,.45); }
+.tuto-visual.entra > * { animation: entrar .45s ease both; }
+.tuto-visual.entra > *:nth-child(2) { animation-delay: .15s; }
+@keyframes entrar { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+#tutorial h2, #mesa-perdida h2 { font-family: Georgia, serif; color: var(--oro-1); font-size: 1.55rem; margin: 14px 0 6px; }
+.tuto-texto { margin: 0 auto; max-width: 30em; line-height: 1.45; font-size: 1.12rem; }
+.tuto-texto b { color: #ffe08a; }
+.tuto-tip { display: block; margin-top: 10px; padding: 8px 12px; border-radius: 12px; background: rgba(246,215,122,.1); border: 1px solid rgba(246,215,122,.3); font-size: .95rem; }
+.tuto-animo { min-height: 1.4em; margin: 10px 0 4px; font-weight: 700; color: #8ff0a4; font-size: 1.05rem; }
+.tuto-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+#tuto-sig.latir { animation: latir 1.4s ease-in-out infinite; }
+@keyframes latir { 50% { transform: scale(1.04); } }
+/* cartas del tutorial */
+.tfila { display: flex; align-items: flex-end; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.tc { width: 62px; aspect-ratio: 2 / 3; border-radius: 6px; background: #fff; box-shadow: 0 4px 10px rgba(0,0,0,.45); display: inline-block; vertical-align: bottom; }
+.tc-dorso { border: 3px solid #fff; background: repeating-linear-gradient(45deg, #1d3d74 0 5px, #2c5aa8 5px 10px); }
+.tc.brilla { box-shadow: 0 0 0 3px #ffd54a, 0 0 18px #ffd54a; animation: latir 1.3s ease-in-out infinite; }
+.tc.naranja { box-shadow: 0 0 0 3px #ff9d2e, 0 0 18px #ff9d2e; animation: latir 1.3s ease-in-out infinite; }
+.tc.gira { animation: voltea 1.6s ease both, latir 1.3s 1.6s ease-in-out infinite; }
+@keyframes voltea { 0% { transform: rotateY(90deg); } 60% { transform: rotateY(-10deg); } 100% { transform: rotateY(0); } }
+.tgrupo { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.tcartas { display: flex; }
+.tcartas .tc + .tc { margin-left: -30px; }
+.tetq { font-size: .8rem; font-weight: 700; background: rgba(0,0,0,.45); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+.tflecha { font-size: 1.4rem; font-weight: 800; color: #ffe08a; align-self: center; animation: empuja 1.2s ease-in-out infinite; }
+@keyframes empuja { 50% { transform: translateX(5px); } }
+.tabanico { display: flex; justify-content: center; padding-top: 10px; }
+.tabanico .tc { width: 70px; margin: 0 -14px; }
+.tabanico .tc:nth-child(1) { transform: rotate(-16deg) translateY(10px); } .tabanico .tc:nth-child(2) { transform: rotate(-5deg); }
+.tabanico .tc:nth-child(3) { transform: rotate(6deg); } .tabanico .tc:nth-child(4) { transform: rotate(16deg) translateY(10px); }
+.tabanico.grande .tc { width: 84px; } .tabanico.grande .tc:nth-child(1) { transform: rotate(-12deg) translateY(8px); } .tabanico.grande .tc:nth-child(3) { transform: rotate(12deg) translateY(8px); }
+.tfila.chica .tc { width: 46px; } .tfila.chica .tcartas .tc + .tc { margin-left: -24px; }
+.taviso { background: #ffd54a; color: #3a2410; font-weight: 800; border-radius: 999px; padding: 6px 14px; font-size: .9rem; box-shadow: 0 4px 12px rgba(0,0,0,.4); }
+.tganar { font-size: 4rem; display: flex; flex-direction: column; align-items: center; animation: latir 1.6s ease-in-out infinite; }
+.tmonedas { display: flex; margin-top: -6px; }
+.tmonedas i { width: 28px; height: 28px; margin: 0 -4px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff4c0, #e2b23a 45%, #a7761a); border: 2px solid #8a6110; }
+.emoji-grande { font-size: 3.4rem; }
+#mesa-perdida .tuto-botones { grid-template-columns: 1fr; }
+#aviso-reinicio { position: fixed; z-index: 70; left: 50%; top: 12px; transform: translateX(-50%); background: #1565c0; color: #fff; font-weight: 700;
+  padding: 10px 18px; border-radius: 999px; box-shadow: 0 6px 18px rgba(0,0,0,.5); max-width: 92vw; text-align: center; }
+@media (max-width: 480px) {
+  .tuto-caja { font-size: 16px; padding: 14px 12px; }
+  .tc { width: 52px; } .tcartas .tc + .tc { margin-left: -26px; }
+  .tfila { gap: 8px; }
+  .tfila.chica .tc { width: 40px; } .tfila.chica .tcartas .tc + .tc { margin-left: -21px; }
+  #tutorial h2 { font-size: 1.35rem; }
+  .tuto-texto { font-size: 1.05rem; }
+}
+/* PC: pasos 1 y 2 lado a lado para que se vea todo sin bajar */
+.pasos-arriba { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pasos-arriba .paso { margin: 12px 0 0; display: flex; flex-direction: column; }
+.pasos-arriba .paso .atajos-creditos { margin-top: auto; padding-top: 10px; }
+.panel-inicio .selfie { padding: 8px 10px; gap: 10px; }
+.panel-inicio .retrato.grande { width: 52px; height: 52px; font-size: 26px; flex: none; }
+.panel-inicio .selfie-txt { font-size: .9rem; }
+.panel-inicio .selfie-btns { flex-wrap: nowrap; }
+.panel-inicio .selfie-btns .chip { min-height: 36px; padding: 4px 11px; font-size: .85rem; white-space: nowrap; }
+.panel-inicio .atajos-creditos .chip { min-height: 38px; }
+@media (max-width: 700px) {
+  .pasos-arriba { grid-template-columns: 1fr; gap: 0; }
+  .panel-inicio .atajos-creditos .chip { min-height: 40px; }
+}
+@media (max-width: 430px) { .panel-inicio .selfie-btns { flex-wrap: wrap; } .panel-inicio .selfie-btns .chip { flex: 1; } }
+.pasos-arriba { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.pasos-arriba > .paso { min-width: 0; }
+@media (max-width: 700px) { .pasos-arriba { grid-template-columns: minmax(0, 1fr); } }
+/* la columna de en medio (tus jugadas) nunca empuja a los descartes fuera de la pantalla */
+#sobre-mesa { grid-template-columns: auto minmax(0, 1fr) auto; }
+#jugadas { min-width: 0; gap: 4px; }
+/* celular angosto: el letrero de cada rival (izq/der) ocupa como máximo media pantalla; lo que no quepa baja a otra línea */
+@media (max-width: 440px) and (max-aspect-ratio: 1/1) {
+  .info-rival.izq .placa, .info-rival.der .placa { flex-wrap: wrap; justify-content: center; max-width: 47vw; row-gap: 2px; }
+  .info-rival .placa .badge { font-size: 10px; }
+}
