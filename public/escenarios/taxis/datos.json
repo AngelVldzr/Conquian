@@ -50,7 +50,8 @@
      "fondo": "fondo0-gana.jpg",
      "altoFondo": 692
     }
-   }
+   },
+   "genero": "h"
   },
   {
    "caja": [
@@ -98,7 +99,8 @@
      "fondo": "fondo1-gana.jpg",
      "altoFondo": 701
     }
-   }
+   },
+   "genero": "h"
   }
  ],
  "nombre": "\ud83d\ude95 El sitio: \"Ahorita salgo, nom\u00e1s esta mano\"",

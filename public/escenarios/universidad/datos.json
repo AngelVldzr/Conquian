@@ -4,7 +4,7 @@
  "luzCara": "brightness(1.02) saturate(1.02)",
  "ancho": 684,
  "alto": 1024,
- "yMesa": 680,
+ "yMesa": 650,
  "mesa": "madera",
  "jugadores": [
   {
@@ -37,7 +37,8 @@
      "fondo": "fondo0-baja.jpg",
      "altoFondo": 688
     }
-   }
+   },
+   "genero": "m"
   },
   {
    "caja": [
@@ -85,7 +86,8 @@
      "fondo": "fondo1-gana.jpg",
      "altoFondo": 688
     }
-   }
+   },
+   "genero": "h"
   }
  ]
 }

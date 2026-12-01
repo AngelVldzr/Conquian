@@ -53,7 +53,8 @@
      "fondo": "fondo0-gana.jpg",
      "altoFondo": 640
     }
-   }
+   },
+   "genero": "m"
   },
   {
    "caja": [
@@ -85,7 +86,8 @@
      "fondo": "fondo1-gana.jpg",
      "altoFondo": 640
     }
-   }
+   },
+   "genero": "h"
   }
  ]
 }

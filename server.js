@@ -223,7 +223,7 @@ function finalizar(sala) {
   sala.bote = 0;
   sala.propuesta = null;
   const { resumen, pagos } = hacerCuentas([
-    ...sala.jugadores.map((j) => ({ id: j.id, nombre: j.nombre, inicial: j.inicial, final: j.monedas })),
+    ...sala.jugadores.filter((j) => !j.bot || sala.practica).map((j) => ({ id: j.id, nombre: j.nombre, inicial: j.inicial, final: j.monedas })),
     ...(sala.retirados || []).filter((j) => !j.bot),   // los que el anfitrión sacó también entran a las cuentas
   ]);
   sala.final = { resumen, pagos, valorCredito: sala.valorCredito, manos: sala.numMano, cuando: Date.now() };
@@ -292,13 +292,17 @@ function metricaJugadores(sala, ids, evento, props) {
 }
 function datosMano(sala) {
   return {
-    jugadores: sala.mano?.activos.length || 0,
+    jugadores: sala.mano?.activos?.size ?? sala.mano?.activos?.length ?? 0,
     en_mesa: sala.jugadores.length,
     mano_num: sala.numMano,
     modo: sala.practica ? 'practica' : 'amigos',
     escenario: sala.escenario,
     apuesta: sala.apuesta,
     duracion_seg: sala.inicioMano ? Math.round((Date.now() - sala.inicioMano) / 1000) : null,
+    // cuánto jugó de verdad antes de irse (la mesa se borra 30 min después, eso no cuenta)
+    seg_jugados: sala.inicioMano ? Math.max(0, Math.round(((sala.ultimaAccion || sala.inicioMano) - sala.inicioMano) / 1000)) : null,
+    fase: sala.mano?.fase || null,
+    turnos_mano: sala.mano ? Object.values(sala.mano.turnosDe || {}).reduce((a, b) => a + b, 0) : null,
   };
 }
 // La mano se quedó a medias (la anularon, cerraron la mesa o todos se fueron)
@@ -322,6 +326,7 @@ function procesarEventos(sala) {
     }
     if (e.tipo === 'empate') { sala.resultado = { tipo: 'empate', bote: sala.bote }; sala.propuesta = null; }
     if (e.tipo === 'gana') sala.propuesta = null;
+    if (e.tipo === 'gana' || e.tipo === 'empate') sala.guiadaHecha = sala.guiada;   // la guía es solo la 1a mano
     if ((e.tipo === 'gana' || e.tipo === 'empate') && sala.reporteMano !== sala.numMano) {
       sala.reporteMano = sala.numMano;
       metricaJugadores(sala, sala.mano.activos, 'partida_terminada', (id) => ({
@@ -361,6 +366,7 @@ function votar(sala, id, si) {
 }
 
 function repartir(sala) {
+  if (sala.guiadaHecha) sala.guiada = false;      // a partir de la 2a mano los bots juegan normal
   const ids = sala.jugadores.map((j) => j.id);
   if (ids.length < 2) falla('Se necesitan al menos 2 jugadores');
   // Con 4 jugadores, el que espera los descartes va rotando cada mano
@@ -382,24 +388,53 @@ function repartir(sala) {
   metricaJugadores(sala, activos, 'partida_iniciada', datosMano(sala));
 }
 
-// ---------- Modo práctica: los bots juegan solos, con pausas para que se vea ----------
+// ---------- Bots (rivales de la computadora) ----------
+function agregarBots(sala, cuantos, creditos) {
+  const usados = new Set(sala.jugadores.filter((x) => x.bot).map((x) => x.pareja));
+  const libres = NOMBRES_BOT.map((_, i) => i).filter((i) => !usados.has(i)).sort(() => crypto.randomInt(3) - 1);
+  for (let i = 0; i < cuantos && sala.jugadores.length < 4 && libres.length; i++) {
+    const pareja = libres.shift();
+    sala.jugadores.push({ id: idPublico(), llave: crypto.randomBytes(24).toString('base64url'), nombre: NOMBRES_BOT[pareja][0], pareja, bot: true,
+      monedas: creditos, inicial: creditos, socketId: null, conectado: true, foto: null });
+  }
+}
+// El nombre del bot va con la persona de la foto donde se sienta (hombre o mujer).
+// Los lugares se calculan como los ve el anfitrión: el de su derecha es la persona de la derecha de la foto.
+function nombrarBots(sala) {
+  if (!sala.jugadores.some((x) => x.bot)) return;
+  const e = ESCENARIOS.find((x) => x.id === sala.escenario);
+  if (!e) return;
+  const ids = sala.jugadores.map((x) => x.id);
+  const yo = ids.indexOf(sala.hostId);
+  const espera = sala.mano && sala.mano.fase !== 'fin' ? sala.mano.esperando : null;
+  const otros = [...ids.slice(yo + 1), ...ids.slice(0, yo)].filter((id) => id !== espera);
+  const imagen = { 1: [1], 2: [1, 0], 3: [1, 0, 0] }[Math.min(otros.length, 3)] || [];
+  otros.forEach((id, k) => {
+    const j = jugadorDe(sala, id);
+    if (!j?.bot || j.pareja === undefined) return;
+    const mujer = e.jugadores[imagen[k] ?? 0]?.genero === 'm';
+    j.nombre = NOMBRES_BOT[j.pareja][mujer ? 1 : 0];
+  });
+}
+
+// ---------- Los bots juegan solos, con pausas para que se vea ----------
 const PAUSA_BOT = { cambio: 700, voltear: 900, decidir: 1400, descartar: 1100 };
 function moverBots(sala) {
-  if (!sala.practica || sala.final || sala.relojBot || !salas.has(sala.codigo)) return;
+  if (!sala.jugadores.some((x) => x.bot) || sala.final || sala.relojBot || !salas.has(sala.codigo)) return;
   const m = sala.mano;
   const votosPendientes = sala.propuesta ? sala.propuesta.votantes.filter((v) => jugadorDe(sala, v)?.bot && sala.propuesta.votos[v] === undefined) : [];
   let quienes = [];
   if (m && m.fase === 'cambio') quienes = m.ordenActivos().filter((id) => jugadorDe(sala, id)?.bot && !m.cambios[id]);
   else if (m && m.fase !== 'fin' && jugadorDe(sala, m.turno)?.bot) quienes = [m.turno];
   if (!quienes.length && !votosPendientes.length) return;
-  const pausa = (PAUSA_BOT[m?.fase] || 900) + crypto.randomInt(400);
+  const pausa = ((PAUSA_BOT[m?.fase] || 900) + crypto.randomInt(400)) * (sala.guiada ? 1.5 : 1);
   sala.relojBot = setTimeout(() => {
     sala.relojBot = null;
     if (sala.final || !salas.has(sala.codigo)) return;
     for (const v of votosPendientes) if (sala.propuesta) votar(sala, v, crypto.randomInt(10) < 7);
     if (sala.mano === m && m.fase !== 'fin') {
       for (const id of quienes) {
-        try { jugarBot(m, id); } catch (err) {
+        try { jugarBot(m, id, { suave: sala.guiada }); } catch (err) {
           console.error('El bot se equivocó, juega lo seguro:', err.message);
           try { jugadaSegura(m, id); } catch (e2) { console.error('Bot sin salida:', e2.message); }
         }
@@ -439,6 +474,7 @@ function vista(sala, id) {
       numMano: sala.numMano,
       reglas: sala.reglas,
       practica: Boolean(sala.practica),
+      guiada: Boolean(sala.guiada),
       propuesta: sala.propuesta && { texto: sala.propuesta.texto, monto: sala.propuesta.monto, votos: sala.propuesta.votos, votantes: sala.propuesta.votantes },
       aviso: sala.aviso,
     },
@@ -449,6 +485,7 @@ function vista(sala, id) {
 }
 
 function emitirEstado(sala) {
+  nombrarBots(sala);
   for (const j of sala.jugadores) if (j.socketId) io.to(j.socketId).emit('estado', vista(sala, j.id));
 }
 
@@ -470,6 +507,11 @@ function sentar(socket, sala, { nombre, llave, foto, creditos }) {
     if (fotoValida(foto) && !sala.final) j.foto = foto;
   } else {
     if (sala.final) falla('Esa mesa ya se cerró');
+    // si la mesa está llena pero hay un bot y no hay mano en juego, el bot le deja su lugar a la persona
+    const botLibre = sala.jugadores.findLast((x) => x.bot);
+    if (sala.jugadores.length >= MAX_JUGADORES && botLibre && !sala.practica && (!sala.mano || sala.mano.fase === 'fin')) {
+      sala.jugadores = sala.jugadores.filter((x) => x !== botLibre);
+    }
     if (sala.jugadores.length >= MAX_JUGADORES) falla('La mesa ya está llena (4 jugadores)');
     const n = Math.round(Number(creditos));
     const inicial = Number.isFinite(n) && n >= 10 ? Math.min(n, 100000) : MONEDAS_INICIALES;
@@ -539,7 +581,8 @@ io.on('connection', (socket) => {
         final: null,
         propuesta: null,
         aviso: null,
-        escenario: ESCENARIOS_IDS.has('taxis') ? 'taxis' : ESCENARIOS[0]?.id,
+        // el que elijas en el inicio; si dejas "Sorpresa", uno al azar (así se conocen todos)
+        escenario: ESCENARIOS_IDS.has(datos.escenario) ? datos.escenario : ESCENARIOS[crypto.randomInt(ESCENARIOS.length)]?.id,
         bote: 0,
         numMano: 0,
         jugadores: [],
@@ -553,15 +596,12 @@ io.on('connection', (socket) => {
       // Modo práctica: 1 a 3 rivales de la computadora, con los mismos créditos que tú
       if (datos.practica === true) {
         sala.practica = true;
-        const rivales = Math.min(3, Math.max(1, Math.round(Number(datos.rivales)) || 1));
-        const nombres = [...NOMBRES_BOT].sort(() => crypto.randomInt(3) - 1);
-        for (let i = 0; i < rivales; i++) {
-          sala.jugadores.push({ id: idPublico(), llave: crypto.randomBytes(24).toString('base64url'), nombre: nombres[i], bot: true,
-            monedas: j.inicial, inicial: j.inicial, socketId: null, conectado: true, foto: null });
-        }
+        sala.guiada = datos.guiada === true;     // su primera vez: bots tranquilos
+        agregarBots(sala, Math.min(3, Math.max(1, Math.round(Number(datos.rivales)) || 1)), j.inicial);
       }
       salas.set(sala.codigo, sala);
-      metricas.capturar(socket.data.visitante, 'sala_creada', { apuesta, regla_subir: sala.reglas.subirConFiguras, creditos: j.inicial, modo: sala.practica ? 'practica' : 'amigos', rivales: sala.jugadores.length - 1 });
+      metricas.capturar(socket.data.visitante, 'sala_creada', { apuesta, regla_subir: sala.reglas.subirConFiguras, creditos: j.inicial, modo: sala.practica ? 'practica' : 'amigos', rivales: sala.jugadores.length - 1,
+        escenario: sala.escenario, escenario_elegido: ESCENARIOS_IDS.has(datos.escenario) });
       programarBorrado(sala, 12 * 60 * 60 * 1000);   // ninguna mesa vive más de 12 horas
       emitirEstado(sala);
       return { codigo: sala.codigo };
@@ -597,6 +637,7 @@ io.on('connection', (socket) => {
       const sala = salas.get(socket.data.sala);
       const id = socket.data.id;
       if (!sala || !jugadorDe(sala, id)) falla('No estás en una mesa');
+      sala.ultimaAccion = Date.now();
       const esHost = sala.hostId === id;
       const m = sala.mano;
       const conMano = () => { if (!m) falla('Todavía no se reparte'); return m; };
@@ -614,6 +655,16 @@ io.on('connection', (socket) => {
           if (m && m.fase !== 'fin') falla('La mano sigue en juego');
           repartir(sala);
           break;
+        case 'bots': {
+          if (!esHost) falla('Solo el anfitrión');
+          if (m && m.fase !== 'fin') falla('Espera a que termine la mano');
+          if (sala.jugadores.length >= 4) falla('La mesa ya está llena');
+          const cuantos = Math.min(4 - sala.jugadores.length, Math.max(1, Math.round(Number(datos.cuantos)) || 1));
+          agregarBots(sala, cuantos, jugadorDe(sala, id).inicial);
+          avisoChat(sala, `🤖 Se sentaron ${cuantos === 1 ? 'un rival' : cuantos + ' rivales'} de la computadora mientras llegan tus amigos. Si llega alguien, puedes sacar a un bot en el menú ☰.`);
+          metricas.capturar(socket.data.visitante, 'bots_agregados', { cuantos, en_mesa: sala.jugadores.length });
+          break;
+        }
         case 'sacar':
           if (!esHost) falla('Solo el anfitrión puede sacar jugadores');
           if (typeof datos.jugador !== 'string') falla('Jugador no válido');

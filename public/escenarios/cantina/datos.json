@@ -50,7 +50,8 @@
      "fondo": "fondo0-gana.jpg",
      "altoFondo": 672
     }
-   }
+   },
+   "genero": "h"
   },
   {
    "caja": [
@@ -98,7 +99,8 @@
      "fondo": "fondo1-gana.jpg",
      "altoFondo": 695
     }
-   }
+   },
+   "genero": "m"
   }
  ],
  "nombre": "\ud83c\udf7a La cantina: \"La del estribo y nos vamos\"",

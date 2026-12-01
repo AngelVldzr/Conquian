@@ -55,7 +55,7 @@ function bajadaDeMano(m, id) {
 }
 
 // Qué hace con la carta que está boca arriba
-function usarCarta(m, id) {
+function usarCarta(m, id, suave) {
   const c = m.arriba.carta;
   const mano = m.manos[id] || [];
   const mias = m.jugadas.filter((j) => j.duenio === id);
@@ -67,7 +67,7 @@ function usarCarta(m, id) {
     if (opciones.length) return { manoIds: opciones[0].map((x) => x.id), destino: 'nueva' };
   }
   // echársela a otro (para que pague), nunca si con eso junta sus 9
-  if (Math.random() < 0.6) {
+  if (!suave && Math.random() < 0.6) {
     const ajena = m.jugadas.find((j) => j.duenio !== id && m.activos.has(j.duenio)
       && (m.manos[j.duenio] || []).length >= 2 && tipoJugada([...j.cartas, c]) === j.tipo);
     if (ajena) return { manoIds: [], destino: ajena.id };
@@ -76,7 +76,8 @@ function usarCarta(m, id) {
 }
 
 // Juega UN paso del bot (lo que le toque ahora). Devuelve true si hizo algo.
-function jugarBot(m, id) {
+// suave = primera partida guiada: el bot no le echa cartas a nadie (más fácil para aprender)
+function jugarBot(m, id, { suave = false } = {}) {
   if (m.fase === 'cambio') {
     if (m.activos.has(id) && !m.cambios[id]) { m.elegirCambio(id, peor(m.manos[id], m, id).id); return true; }
     return false;
@@ -90,7 +91,7 @@ function jugarBot(m, id) {
     return true;
   }
   if (m.fase === 'decidir') {
-    const u = usarCarta(m, id);
+    const u = usarCarta(m, id, suave);
     if (u) m.usar(id, u);
     else m.pasar(id);
     return true;
@@ -102,7 +103,7 @@ function jugarBot(m, id) {
     const mano = m.manos[id];
     const tira = peor(mano, m, id);
     // a veces paga echándosela a otro
-    const ajena = Math.random() < 0.5 && m.jugadas.find((j) => j.duenio !== id && m.activos.has(j.duenio)
+    const ajena = !suave && Math.random() < 0.5 && m.jugadas.find((j) => j.duenio !== id && m.activos.has(j.duenio)
       && (m.manos[j.duenio] || []).length >= 2 && tipoJugada([...j.cartas, tira]) === j.tipo);
     m.descartar(id, tira.id, ajena ? ajena.id : null);
     return true;
@@ -119,6 +120,16 @@ function jugadaSegura(m, id) {
   if (m.fase === 'descartar') return m.descartar(id, m.manos[id][0].id);
 }
 
-const NOMBRES_BOT = ['Don Chuy', 'El Profe', 'La Güera', 'Tío Beto', 'Doña Lupe', 'El Güero'];
+// Cada bot es una "pareja" de nombres: se usa el de hombre o el de mujer según la persona
+// de la foto en la que le toca sentarse.
+const NOMBRES_BOT = [
+  ['Don Chuy', 'Doña Cuca'],
+  ['El Profe', 'La Maestra Chona'],
+  ['Tío Beto', 'Tía Chela'],
+  ['El Güero', 'La Güera'],
+  ['El Compadre', 'La Comadre'],
+  ['Don Goyo', 'Doña Lupe'],
+  ['El Inge', 'La Licenciada'],
+];
 
 module.exports = { jugarBot, jugadaSegura, NOMBRES_BOT };

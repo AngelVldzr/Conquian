@@ -194,13 +194,19 @@ function leerNombre() {
 
 $('#btn-crear').onclick = () => {
   const nombre = leerNombre();
-  if (nombre) socket.emit('crearSala', { nombre, apuesta: Number($('#apuesta').value), subirConFiguras: $('#regla-figuras').checked,
+  if (nombre) socket.emit('crearSala', { nombre, escenario: lugarElegido(), apuesta: Number($('#apuesta').value), subirConFiguras: $('#regla-figuras').checked,
     creditos: leerCreditos(), llave: miLlave, foto: miFoto }, entrar);
 };
 $('#btn-practicar').onclick = () => {
   const nombre = leerNombre();
-  if (nombre) socket.emit('crearSala', { nombre, practica: true, rivales: Number($('#rivales').value), apuesta: Number($('#apuesta').value),
-    subirConFiguras: $('#regla-figuras').checked, creditos: leerCreditos(), llave: miLlave, foto: miFoto }, entrar);
+  // en práctica se reparte solo (sin pasos de más)
+  let guiada = false;   // su primera práctica: con guía paso a paso y bots tranquilos
+  try { guiada = !localStorage.getItem('conquian-guiada'); } catch { /* nada */ }
+  if (nombre) socket.emit('crearSala', { nombre, practica: true, guiada, rivales: Number($('#rivales').value), apuesta: Number($('#apuesta').value),
+    subirConFiguras: $('#regla-figuras').checked, creditos: leerCreditos(), llave: miLlave, foto: miFoto, escenario: lugarElegido() }, (r) => {
+    entrar(r);
+    if (r && !r.error) setTimeout(() => { if (estado && !estado.mano) accion('repartir'); }, 1100);
+  });
 };
 $('#btn-unirse').onclick = () => {
   const nombre = leerNombre();
@@ -481,6 +487,8 @@ function render() {
   renderCuentas();
   renderBote();
   renderAvisoTurno();
+  renderGuia();
+  ajustarMesa();
   volarCartas(antesCartas);
   $('#log').innerHTML = (estado.mano?.log || []).map((t) => `<li>${esc(t)}</li>`).join('');
 }
@@ -749,8 +757,17 @@ function renderAcciones() {
   let txt = '';
   let btns = '';
 
+  if (estado.jugadores.length >= 2) soloDesde = 0;
   if (!m) {
-    if (estado.jugadores.length < 2) txt = 'Esperando a tus amigos… comparte el código de la mesa';
+    if (estado.jugadores.length < 2) {
+      txt = 'Esperando a tus amigos… comparte el código de la mesa';
+      // nadie llega en 1 minuto: se ofrece jugar con la computadora mientras tanto
+      if (!soloDesde) { soloDesde = Date.now(); setTimeout(() => estado && render(), 61000); }
+      if (host && Date.now() - soloDesde > 60000) {
+        txt = '¿Nadie llega todavía? Juega con la computadora mientras tanto. Cuando llegue tu amigo, toma el lugar de un bot.';
+        btns = `<button class="btn oro" data-accion="bots" data-cuantos="1">🤖 Jugar con 1 bot</button><button class="btn" data-accion="bots" data-cuantos="2">🤖🤖 Con 2 bots</button>`;
+      }
+    }
     else if (host && estado.sala.practica) { txt = `Mesa de práctica contra ${estado.jugadores.length - 1} rival${estado.jugadores.length > 2 ? 'es' : ''} de la computadora 🤖`; btns = boton('Repartir 🃏', 'repartir', true, 'oro'); }
     else if (host) { txt = `¡Ya son ${estado.jugadores.length}! Reparte cuando estén listos`; btns = boton('Repartir 🃏', 'repartir', true, 'oro'); }
     else txt = 'Esperando a que el anfitrión reparta';
@@ -798,6 +815,29 @@ function renderAcciones() {
   $('#barra').innerHTML = btns;
 }
 
+let auto = { mano: null, hasta: 0, cancelada: false, reloj: null };
+let soloDesde = 0;
+function cancelarAuto() { auto.cancelada = true; clearInterval(auto.reloj); }
+
+// Al final: qué cartas le quedaron a cada quien. En dorado las que te servían (formaban jugada
+// con tu mano o le entraban a tus jugadas): así sabes quién se quedó con la carta que esperabas.
+function manosFinHTML(m) {
+  if (!m.manosFin) return '';
+  const mia = m.manosFin[estado.yo] || m.miMano || [];
+  const mias = (m.jugadas || []).filter((jg) => jg.duenio === estado.yo);
+  const meSirve = (c) => {
+    if (mias.some((jg) => tipoJugada([...jg.cartas, c]) === jg.tipo)) return true;
+    for (let a = 0; a < mia.length; a++) for (let b = a + 1; b < mia.length; b++) if (tipoJugada([c, mia[a], mia[b]])) return true;
+    return false;
+  };
+  const filas = Object.entries(m.manosFin).filter(([id, cs]) => id !== estado.yo && cs.length).map(([id, cs]) => {
+    const n = cs.filter(meSirve).length;
+    return `<div class="fin-fila"><div class="fin-nombre">${esc(nombreProp(id))}${n ? ` <span class="fin-sirve">💡 tenía ${n} que te servía${n > 1 ? 'n' : ''}</span>` : ''}</div>
+      <div class="fin-cartas">${cs.map((c) => `<img class="fin-carta ${meSirve(c) ? 'sirve' : ''}" src="baraja/${c.id}.jpg" alt="${c.num} de ${c.palo}">`).join('')}</div></div>`;
+  });
+  return filas.length ? `<details class="fin-manos" open><summary>🃏 ¿Qué cartas tenían?</summary>${filas.join('')}<div class="fin-nota">En dorado: las que te servían y nunca soltaron 😏</div></details>` : '';
+}
+
 function renderResultado() {
   const m = estado.mano;
   const r = estado.resultado;
@@ -810,8 +850,25 @@ function renderResultado() {
     titulo = r.id === estado.yo ? '¡Ganaste! 🎉' : `Ganó ${esc(nombreProp(r.id))}`;
     texto = `Se lleva el bote: ${r.monto} monedas`;
   }
-  caja.innerHTML = `<h2>${titulo}</h2><div>${texto}</div>${boteHTML(r.monto || r.bote || 0)}
-    ${host ? boton('Siguiente mano', 'repartir', true, 'oro') : '<div style="opacity:.8;margin-top:10px">Esperando al anfitrión…</div>'}`;
+  // siguiente mano sola en 15 s (el anfitrión puede decir que no)
+  if (host && auto.mano !== estado.sala.numMano) {
+    auto = { mano: estado.sala.numMano, hasta: Date.now() + 15000, cancelada: false };
+    clearInterval(auto.reloj);
+    auto.reloj = setInterval(() => {
+      if (!estado?.mano || estado.mano.fase !== 'fin' || auto.cancelada) return clearInterval(auto.reloj);
+      const faltan = Math.ceil((auto.hasta - Date.now()) / 1000);
+      const el = document.querySelector('#cuenta-atras');
+      if (el) el.textContent = String(Math.max(0, faltan));
+      if (faltan <= 0) { clearInterval(auto.reloj); accion('repartir'); }
+    }, 250);
+  }
+  const contando = host && !auto.cancelada && auto.mano === estado.sala.numMano;
+  const felicitar = estado.sala.guiada ? '<div class="fin-guia">🎉 ¡Terminaste tu primera mano! Ya sabes jugar. La siguiente ya va en serio 😎</div>' : '';
+  caja.innerHTML = `${felicitar}<h2>${titulo}</h2><div>${texto}</div>${boteHTML(r.monto || r.bote || 0)}
+    ${manosFinHTML(m)}
+    ${host ? `${boton(contando ? `Siguiente mano en <b id="cuenta-atras">${Math.max(0, Math.ceil((auto.hasta - Date.now()) / 1000))}</b> s` : 'Siguiente mano', 'repartir', true, 'oro')}
+      ${contando ? '<button class="btn chico" data-accion="no-otra">✋ Esperar</button>' : ''}`
+    : '<div style="opacity:.8;margin-top:10px">Esperando al anfitrión…</div>'}`;
   caja.classList.remove('oculto');
 }
 
@@ -822,7 +879,9 @@ document.addEventListener('click', (ev) => {
   const btn = ev.target.closest('[data-accion]');
   if (btn && !btn.disabled) {
     const t = btn.dataset.accion;
-    if (t === 'repartir') accion('repartir');
+    if (t === 'repartir') { cancelarAuto(); accion('repartir'); }
+    if (t === 'bots') accion('bots', { cuantos: Number(btn.dataset.cuantos) || 1 }, null);
+    if (t === 'no-otra') { cancelarAuto(); renderResultado(); }
     if (t === 'voltear') accion('voltear');
     if (t === 'pasar') accion('pasar');
     if (t === 'cambio') accion('cambio', { cartaId: seleccion[0] });
@@ -1606,3 +1665,123 @@ $('#btn-chat').onclick = () => {
 const cerrarChat = () => { $('#chat').classList.remove('abierto'); $('#chat-velo').classList.add('oculto'); };
 $('#chat-cerrar').onclick = cerrarChat;
 $('#chat-velo').onclick = cerrarChat;
+
+// =============================================================
+//  Que tu mano NUNCA tape la mesa (mazo, tus jugadas, descartes):
+//  si no cabe entre la orilla de la mesa y tus cartas, se sube y se achica.
+// =============================================================
+function ajustarMesa() {
+  const sm = $('#sobre-mesa');
+  if (!sm) return;
+  sm.style.top = '';
+  sm.style.transform = '';
+  const zona = $('#mi-zona');
+  zona.style.transform = '';
+  const cartas = [...document.querySelectorAll('#abanico .carta:not(.sel):not(.recibida)')];
+  if (!cartas.length || $('#juego').classList.contains('oculto')) return;
+  const r = sm.getBoundingClientRect();
+  // solo cuentan las cartas de la mano que quedan debajo de la mesa (en horizontal)
+  const encima = cartas.map((c) => c.getBoundingClientRect()).filter((c) => c.right > r.left && c.left < r.right);
+  if (!encima.length) return;
+  const techoMano = Math.min(...encima.map((c) => c.top)) - 6;
+  const fondo = () => Math.max(...[...sm.children].map((h) => h.getBoundingClientRect().bottom));
+  if (fondo() <= techoMano) return;
+  sm.style.top = 'calc(var(--y-mesa) + .6%)';   // 1) se sube hasta la orilla de la mesa
+  const arriba = sm.getBoundingClientRect().top;
+  const alto = fondo() - arriba;
+  // 2) tu mano baja un poco (hasta 1/4 de carta: el número y el palo de la esquina se siguen viendo)
+  const altoCarta = encima[0].height;
+  const bajar = Math.max(0, Math.min(altoCarta * 0.25, alto * 0.85 - (techoMano - arriba)));
+  if (bajar > 0) zona.style.transform = `translateX(-50%) translateY(${Math.round(bajar)}px)`;
+  // 3) y lo que falte, la mesa se achica
+  const k = Math.max(0.55, Math.min(1, (techoMano + bajar - arriba) / alto));
+  if (k < 1) { sm.style.transformOrigin = '50% 0'; sm.style.transform = `scale(${k.toFixed(3)})`; }
+}
+window.addEventListener('resize', () => requestAnimationFrame(ajustarMesa));
+
+// =============================================================
+//  Inicio: elegir el lugar (o "Sorpresa" = uno al azar)
+// =============================================================
+let lugar = 'sorpresa';
+try { lugar = localStorage.getItem('conquian-lugar') || 'sorpresa'; } catch { /* nada */ }
+const lugarElegido = () => (lugar === 'sorpresa' ? null : lugar);
+function pintarLugares() {
+  const caja = $('#lugares');
+  if (!caja) return;
+  const lista = Object.values(ESCENARIOS);
+  if (lugar !== 'sorpresa' && !ESCENARIOS[lugar]) lugar = 'sorpresa';
+  caja.textContent = '';
+  const boton = (id, html, titulo) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'lugar' + (id === lugar ? ' activo' : '');
+    b.dataset.lugar = id;
+    b.title = titulo;
+    b.setAttribute('aria-pressed', String(id === lugar));
+    b.innerHTML = html;
+    b.onclick = () => {
+      lugar = id;
+      try { localStorage.setItem('conquian-lugar', id); } catch { /* nada */ }
+      pintarLugares();
+    };
+    caja.appendChild(b);
+  };
+  boton('sorpresa', '<span class="dado">🎲</span><b>Sorpresa</b>', 'Un lugar al azar cada vez');
+  for (const e of lista) {
+    const corto = String(e.nombre).split(':')[0];
+    boton(e.id, `<img src="escenarios/${encodeURIComponent(e.id)}/mini.jpg" alt="" loading="lazy"><b>${esc(corto)}</b>`, String(e.nombre));
+  }
+  const sel = ESCENARIOS[lugar];
+  $('#lugar-frase').textContent = sel ? String(sel.nombre).split(':').slice(1).join(':').trim() : 'Cada mesa en un lugar distinto 😉';
+}
+cargarEscenarios().then(pintarLugares);
+
+// =============================================================
+//  Primera mano guiada: un letrero que dice EXACTAMENTE qué tocar
+// =============================================================
+function renderGuia() {
+  const el = $('#guia');
+  const m = estado?.mano;
+  if (!estado?.sala.guiada || !m || estado.sala.final || guiaCerrada) { el.classList.add('oculto'); return; }
+  const yo = infoMano(estado.yo);
+  let txt = '';
+  let paso = '';
+  if (m.fase === 'fin') {
+    // la felicitación va dentro del cuadro del resultado
+    try { localStorage.setItem('conquian-guiada', 'hecha'); } catch { /* nada */ }
+    el.classList.add('oculto');
+    return;
+  } else if (m.fase === 'cambio') {
+    txt = !m.miCambio
+      ? '👆 Toca la carta que <b>menos te sirva</b> y luego el botón <b>«Dar carta»</b>. Se la pasas al de tu derecha.'
+      : '👍 ¡Listo! Espera a que los demás elijan su carta.';
+  } else if (m.turno === estado.yo && m.fase === 'voltear') {
+    txt = jugadaEnMano()
+      ? '🙌 ¡Ya traes una jugada completa en tu mano! Toca el botón verde <b>«Bajar»</b> para ponerla en la mesa.'
+      : '👇 Toca el <b>mazo</b> (la carta azul que brilla) para sacar una carta.';
+    paso = 'mazo';
+  } else if (m.turno === estado.yo && m.fase === 'decidir') {
+    const sirve = cartasSugeridas(m.miMano).size > 0;
+    const echar = (m.jugadas || []).some((jg) => jg.duenio !== estado.yo && entra(jg, cartaParaEchar()));
+    txt = sirve
+      ? '✨ ¡Esa carta te sirve! Toca tus cartas que brillan en <b>dorado</b> y luego <b>«Bajar jugada»</b>.'
+      : echar
+        ? '🎯 Esa carta le queda a un rival. Toca su cuadro de jugadas (dice <b>«¡Échasela!»</b>) para que él tenga que pagar.'
+        : '🤷 Esa carta no te sirve. Toca <b>«Pasar»</b>.';
+  } else if (m.turno === estado.yo && m.fase === 'descartar') {
+    txt = '💸 Ahora tira la carta que <b>menos te sirva</b>: tócala y luego <b>«Tirar carta»</b>.';
+  } else if (yo?.activo) {
+    txt = '⏳ Ahora juegan los demás. Fíjate qué cartas tiran: ¡quizá te sirven!';
+  }
+  if (!txt) { el.classList.add('oculto'); return; }
+  // los textos son nuestros (no vienen de otros jugadores)
+  el.querySelector('.guia-txt').innerHTML = txt;
+  el.dataset.paso = paso;
+  el.classList.remove('oculto');
+}
+let guiaCerrada = false;
+$('#guia-cerrar').onclick = () => {
+  guiaCerrada = true;
+  try { localStorage.setItem('conquian-guiada', 'cerrada'); } catch { /* nada */ }
+  $('#guia').classList.add('oculto');
+};

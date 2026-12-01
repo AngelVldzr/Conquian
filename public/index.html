@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b1426">
   <meta name="description" content="Juega Conquián con baraja española con tus amigos o practica contra la computadora. Gratis, sin dinero real.">
   <title>Conquián con los cuates</title>
-  <link rel="stylesheet" href="style.css?v=29">
+  <link rel="stylesheet" href="style.css?v=31">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🃏</text></svg>">
 </head>
 <body>
@@ -73,7 +73,9 @@
 
     </div>
     <div class="paso">
-      <h2><i>3</i> ¿Cómo quieres jugar?</h2>
+      <h2><i>3</i> ¿Dónde y cómo quieres jugar?</h2>
+      <div id="lugares" class="lugares" role="group" aria-label="Lugar de la mesa"></div>
+      <p id="lugar-frase" class="ayuda lugar-frase"></p>
       <div class="modos">
         <div class="modo">
           <div class="icono">🤖</div>
@@ -191,14 +193,15 @@
       </div>
     </details>
     <div id="resultado" class="oculto"></div>
+    <div id="guia" class="oculto" role="status"><span class="guia-profe">🧑‍🏫</span><span class="guia-txt"></span><button id="guia-cerrar" type="button" aria-label="Quitar la guía">Ya entendí ✕</button></div>
   </section>
 
   <div id="toast"></div>
 
   <script src="/socket.io/socket.io.js"></script>
-  <script src="cartas.js?v=29"></script>
-  <script src="escenarios.js?v=29"></script>
-  <script src="tutorial.js?v=29"></script>
-  <script src="app.js?v=29"></script>
+  <script src="cartas.js?v=31"></script>
+  <script src="escenarios.js?v=31"></script>
+  <script src="tutorial.js?v=31"></script>
+  <script src="app.js?v=31"></script>
 </body>
 </html>

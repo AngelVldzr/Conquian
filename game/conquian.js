@@ -422,6 +422,8 @@ class Mano {
       miMano: this.manos[id] || [],
       miCambio: this.cambios[id] || null,
       miRecibida: this.marcarRecibida(id) ? this.recibidas[id] : null,
+      // al terminar la mano se enseñan las cartas que le quedaron a cada quien
+      manosFin: this.fase === 'fin' ? Object.fromEntries([...this.activos].map((j) => [j, this.manos[j] || []])) : null,
       jugadores: this.asientos.map((j) => ({
         id: j,
         cartas: (this.manos[j] || []).length,

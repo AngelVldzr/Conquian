@@ -50,7 +50,8 @@
      "fondo": "fondo0-gana.jpg",
      "altoFondo": 721
     }
-   }
+   },
+   "genero": "h"
   },
   {
    "caja": [
@@ -98,7 +99,8 @@
      "fondo": "fondo1-gana.jpg",
      "altoFondo": 693
     }
-   }
+   },
+   "genero": "m"
   }
  ],
  "nombre": "\ud83c\udf45 El mercado: \"G\u00fcera, \u00bfqu\u00e9 le damos?\"",

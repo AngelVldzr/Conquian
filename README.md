@@ -27,6 +27,8 @@ Juego de Conquián en línea con baraja española (40 cartas), vista en primera 
 
 ## Pantalla de inicio y tutorial
 
+- **Lugar:** en el paso 3 eliges dónde jugar o **🎲 Sorpresa** (uno al azar cada mesa). Se recuerda tu elección.
+- **Práctica:** al tocar Practicar se reparte solo.
 - **3 pasos:** 1) tu nombre (y tu cara si quieres), 2) con cuántas monedas entras y la apuesta, 3) cómo quieres jugar: **Practicar solo**, **Abrir mesa** o **Unirme**. Cada modo trae una explicación de una línea.
 - **Cartas que caen** dando vueltas y brillan cuando enseñan la cara (en PC por los lados, en celular de fondo).
 - **📖 ¿Cómo se juega?:** tutorial de 14 pasos, solo se toca **Siguiente** (o se desliza con el dedo). Explica la meta, la baraja, el cambio, el turno, tercias, corridas, pagar, acomodar, echar, recorte, ganar y las ayudas de la pantalla. Al final lleva a practicar. También está en el menú ☰ durante el juego.
@@ -34,6 +36,11 @@ Juego de Conquián en línea con baraja española (40 cartas), vista en primera 
 - **Patrocinador (opcional):** edita `public/patrocinio.json` (`"activo": true`, texto o imagen en `public/img/` y un link `https://`). Sale como una franja delgada arriba del inicio. Los clics se cuentan en PostHog como `patrocinio_click`.
 
 ## Modo práctica (un jugador)
+
+- **Primera práctica guiada:** la primera vez, un letrero 🧑‍🏫 dice exactamente qué tocar en cada momento y los bots no le echan cartas a nadie. Se quita al terminar esa mano o con "Ya entendí".
+- **Nombres de los bots** según la persona de la foto donde se sientan (Don Chuy / Doña Cuca, El Profe / La Maestra Chona, Tío Beto / Tía Chela…).
+- **Mesa con amigos y nadie llega:** al minuto, el anfitrión puede jugar con 1 o 2 bots mientras tanto. Si llega un amigo y la mesa está llena, toma el lugar de un bot. Los bots no entran en las cuentas de quién le paga a quién.
+- **Al terminar una mano:** se ven las cartas que le quedaron a cada quien; en dorado las que te servían. La siguiente mano se reparte sola en 15 s (botón "✋ Esperar" para pausar).
 
 - En la pantalla de inicio, **🎯 Practicar solo**: eliges 1, 2 o 3 rivales de la computadora (🤖 Don Chuy, El Profe, La Güera…).
 - Los bots juegan con las mismas reglas: pasan carta, bajan, acomodan, echan y pagan. Hacen una pausa en cada jugada para que veas qué hicieron.
@@ -133,6 +140,7 @@ Para saber cuánta gente llega, si juega, si comparte y si **regresa** (retenci�
 | `partida_iniciada` / `partida_terminada` / `partida_abandonada` | Si las terminan o las dejan a medias (y por qué) |
 | `jugador_regresa` | Volvió otro día (`dias`, `dia_1`, `dia_7`) |
 | `mesa_cerrada` | Cuántas manos jugaron y cuánto duró la mesa |
+| (en `partida_abandonada`) `seg_jugados`, `fase`, `turnos_mano` | Cuánto jugó de verdad antes de irse y en qué momento se fue |
 | `tutorial_abierto` / `tutorial_terminado` / `tutorial_cerrado` | Cuántos ven el tutorial y en qué paso lo dejan |
 | `jugador_sacado`, `patrocinio_click` | Jugadores que el anfitrión sacó; clics al patrocinador |
 
