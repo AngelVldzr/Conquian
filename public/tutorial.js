@@ -220,7 +220,25 @@ const Lluvia = (() => {
       }
       return;
     }
-    const total = reducir ? Math.min(4, cuantas) : cuantas;
+    // Windows/Mac con "animaciones desactivadas" (o ahorro de batería): las cartas NO se mueven,
+    // pero se reparten por todo el costado (antes caían tan lento que se quedaban pegadas arriba)
+    if (reducir) {
+      const filas = Math.max(3, Math.min(6, Math.round(H / 190)));
+      for (const lado of ['izq', 'der']) {
+        const banda = lado === 'izq' ? izq : der;
+        for (let f = 0; f < filas; f++) {
+          const ancho = Math.min(banda * 0.5, chicas ? azar(70, 100) : azar(90, 125));
+          const dentro = (f % 2 ? azar(0.45, 0.85) : azar(0.1, 0.4)) * Math.max(10, banda - ancho);
+          const el = document.createElement('div');
+          el.className = 'cae quieta lateral';
+          el.style.cssText = `left:${lado === 'izq' ? dentro : r.right + dentro}px; top:${((f + 0.15) / filas) * 100}%; width:${ancho}px; transform: rotate(${azar(-25, 25)}deg);`;
+          el.innerHTML = `<div class="lado frente"><img src="${cartaAzar()}" alt="" draggable="false"></div>`;
+          capa.appendChild(el);
+        }
+      }
+      return;
+    }
+    const total = cuantas;
     for (let k = 0; k < total; k++) {
       const lado = k % 2 === 0 ? 'izq' : 'der';
       const banda = lado === 'izq' ? izq : der;

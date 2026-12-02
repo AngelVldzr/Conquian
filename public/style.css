@@ -514,7 +514,7 @@ input, select { padding: 10px 12px; border-radius: 10px; border: 1px solid #6b5a
 .polvo { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #ffe7a0; box-shadow: 0 0 6px 2px rgba(255,215,120,.7);
   animation: titila ease-in-out infinite; }
 @keyframes titila { 0%, 100% { opacity: 0; transform: scale(.4); } 50% { opacity: .9; transform: scale(1.2); } }
-@media (prefers-reduced-motion: reduce) { .cae { animation-duration: 40s !important; } .cae .vuelta { animation-duration: 20s !important; } }
+
 
 /* --- el panel --- */
 .panel-inicio { font-size: 17px; width: min(860px, 94vw); max-height: 94dvh; padding: 20px 22px 16px; color: #eef1f7;
@@ -758,3 +758,6 @@ body:has(#menu[open]) #chat { visibility: hidden; }
 /* celular: la guía va arriba de la foto (no tapa la mesa ni tu mano) */
 @media (max-aspect-ratio: 1/1) { #guia { bottom: auto; top: max(34vh, 290px); font-size: 15px; } }
 #resultado { background: rgba(24, 16, 10, .97); }
+
+.cae.quieta.lateral { opacity: .8; box-shadow: 0 10px 24px rgba(0,0,0,.45); border-radius: 8%; }
+.cae.quieta.lateral .lado { box-shadow: 0 0 18px rgba(255,220,120,.35); }
